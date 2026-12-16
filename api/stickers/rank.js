@@ -9,9 +9,15 @@ module.exports = async function handler(req, res) {
   const db = supabaseConfig();
   if (!db) return notConfigured(res);
   try {
-    const { response, data } = await supabaseRequest(db,
-      'stickers?is_public=eq.true&select=' + encodeURIComponent(STICKER_SELECT) +
+    let { response, data } = await supabaseRequest(db,
+      'stickers?is_public=eq.true&is_hidden=eq.false&select=' +
+      encodeURIComponent(STICKER_SELECT) +
       '&order=use_count.desc,created_at.asc&limit=500', { method: 'GET' });
+    if (!response.ok) { // 마이그레이션 전 DB 폴백
+      ({ response, data } = await supabaseRequest(db,
+        'stickers?is_public=eq.true&select=' + encodeURIComponent(STICKER_SELECT) +
+        '&order=use_count.desc,created_at.asc&limit=500', { method: 'GET' }));
+    }
     if (!response.ok || !Array.isArray(data)) return upstreamError(res, 'GET rank', response.status);
     const stickers = data.map(publicSticker);
     // 댓글 수 집계 (스티커별)
