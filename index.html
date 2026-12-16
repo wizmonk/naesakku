@@ -173,6 +173,7 @@ input[type=text],textarea,select{width:100%;border:2px solid #ffd9c7;border-radi
 .avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(140deg,#ffd9c7,#ffb3c8);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .comment{border-top:1px dashed #ffd9c7;padding:8px 0;font-size:14px;line-height:1.5}
 .comment b{color:#b93a5e}
+.comment.hiddenbyadmin{color:#9a8a90;font-style:italic;background:#faf3f0;border-radius:10px;padding:8px 10px}
 footer{border-top:2px solid #ffd9c7;margin-top:28px;padding:18px;text-align:center;color:#8a6d5f;font-size:14px}
 footer a{font-weight:900;cursor:pointer;text-decoration:underline}
 .searchrow{display:flex;gap:6px;align-items:center;margin-top:8px;flex:none;flex-wrap:wrap}
@@ -1533,12 +1534,12 @@ async function openComments(name,scroll){
   if(serverOn&&s&&s.id){
     const r=await api('/api/stickers/'+s.id+'/comments');
     if(r&&r.data.ok){s.comments=r.data.comments.map(c=>({id:c.id,by:c.author_name,
-        insta:c.author_instagram_id,text:c.body}));
+        insta:c.author_instagram_id,text:c.body,hidden:!!c.hidden_by_admin}));
       s.commentCount=s.comments.length}
   }
   $('#commentTitle').textContent='댓글 · '+s.name+' (등록자 '+s.owner+')';
   const mine=myCommentIds();
-  $('#commentList').innerHTML=s.comments.length?s.comments.map((c,ci)=>`<div class="comment"><span class="cmeta">${c.id&&mine.has(c.id)?`<button class="reportbtn" onclick="deleteComment(${ci})">삭제</button>`:''}</span>${authorBtn(c.by,c.insta)} ${esc(c.text)}</div>`).join('')
+  $('#commentList').innerHTML=s.comments.length?s.comments.map((c,ci)=>c.hidden?`<div class="comment hiddenbyadmin">관리자에 의해 가려진 글입니다</div>`:`<div class="comment"><span class="cmeta">${c.id&&mine.has(c.id)?`<button class="reportbtn" onclick="deleteComment(${ci})">삭제</button>`:''}</span>${authorBtn(c.by,c.insta)} ${esc(c.text)}</div>`).join('')
     :'<p class="hint">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
   if(scroll&&innerWidth<=900)$('#commentPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1678,6 +1679,12 @@ if(lastAuthor){$('#commentName').value=lastAuthor;
   if(!$('#typoOwner').value)$('#typoOwner').value=lastAuthor;
   if(!$('#stOwner').value)$('#stOwner').value=lastAuthor}
 loadServerData();
+// 공개 화면 오류를 관리자 오류 점검으로 보낸다 (최대 5건, 실패해도 무시)
+let __errSent=0;
+window.addEventListener('error',e=>{if(__errSent>=5||!serverOn)return;__errSent++;
+  fetch('/api/admin?action=client-error',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({path:location.pathname,message:String(e.message||'error').slice(0,300),
+  detail:String((e.filename||'')+':'+(e.lineno||'')).slice(0,300)}),keepalive:true}).catch(()=>{})});
 </script>
 </body>
 </html>

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>내사꾸 관리자</title>
+<style>
+:root{color-scheme:light only;--pink:#e91e63;--ink:#33222a;--mut:#8a6d78;--line:#ffd9c7;--bg:#fff8f2}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#fff;border-bottom:3px solid var(--line);flex-wrap:wrap}
+header h1{font-size:22px;margin:0}header h1 b{color:var(--pink)}
+header .sp{flex:1}.hint{color:var(--mut);font-size:13px;line-height:1.5}
+main{max-width:1180px;margin:0 auto;padding:16px}
+button{font:inherit;font-weight:800;border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff}
+button.danger{color:#c62828;border-color:#ffcdd2}
+button.small{padding:5px 12px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.login{max-width:420px;margin:8vh auto}
+.login input{width:100%;margin:10px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px}
+.stat .n{font-size:28px;font-weight:900}.stat .l{color:var(--mut);font-size:13px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border-bottom:1px solid #ffe9dd;padding:8px;text-align:left;font-size:14px;vertical-align:middle}
+th{color:var(--mut);font-size:12px}
+.thumb{width:52px;height:52px;object-fit:contain;border-radius:10px;background:#fff2e4}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;background:#ffe9f2;color:#b93a5e}
+.badge.gray{background:#eee;color:#666}.badge.red{background:#ffebee;color:#c62828}.badge.green{background:#e8f5e9;color:#2e7d32}
+.bar{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px}
+.bar .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%}
+.bar i{display:block;width:100%;border-radius:4px 4px 0 0}
+.bar .d{font-size:10px;color:var(--mut)}
+.drop{border:3px dashed #ffc9d6;border-radius:18px;padding:28px;text-align:center;background:#fff}
+.drop.over{background:#ffe9f2}
+.previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.previews figure{margin:0;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.previews img{width:100%;height:84px;object-fit:contain}
+.previews input{width:100%;font-size:12px;padding:5px}
+progress{width:100%;height:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#33222a;color:#fff;
+padding:12px 20px;border-radius:999px;font-weight:800;display:none;z-index:50;max-width:92vw;text-align:center}
+@media(max-width:700px){th:nth-child(5),td:nth-child(5){display:none}main{padding:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>내사<b>꾸</b> 관리자</h1>
+  <span class="hint">공개 화면에는 이 페이지로 오는 링크가 없어요.</span>
+  <span class="sp"></span>
+  <button id="logoutBtn" class="small" hidden onclick="logout()">로그아웃</button>
+</header>
+<main>
+  <section id="loginBox" class="card login" hidden>
+    <h2 id="loginTitle">관리자 로그인</h2>
+    <p class="hint" id="loginHint">관리자 키를 입력하세요.</p>
+    <input type="password" id="adminKey" placeholder="관리자 키" autocomplete="current-password">
+    <input type="password" id="adminKey2" placeholder="관리자 키 한 번 더" hidden>
+    <button class="primary" style="width:100%" id="loginBtn" onclick="doLogin()">들어가기</button>
+    <p class="hint" id="loginMsg"></p>
+  </section>
+
+  <section id="appBox" hidden>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="view"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=sessionStorage.getItem('naesakku_admin_token')||'';
+let needSetup=false, tab='stats';
+const TABS=[['stats','통계'],['stickers','스티커'],['gallery','갤러리'],['comments','댓글'],
+  ['registrants','등록자'],['reports','신고'],['bulk','스티커 대량 업로드'],['errors','오류 점검']];
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)}
+async function api(action,opts){
+  opts=opts||{};
+  const r=await fetch('/api/admin?action='+action,{method:opts.method||'GET',
+    headers:Object.assign({'content-type':'application/json'},
+      token?{'x-admin-token':token}:{}),
+    body:opts.body?JSON.stringify(opts.body):undefined});
+  let data=null;try{data=await r.json()}catch(_){}
+  if(r.status===401&&action!=='login'){logout();toast('로그인이 만료됐어요. 다시 로그인해 주세요.')}
+  return {status:r.status,data};
+}
+async function init(){
+  const r=await api('status');
+  if(!r.data||!r.data.ok){$('#loginBox').hidden=false;
+    $('#loginMsg').textContent='서버 상태를 확인하지 못했어요.';return}
+  needSetup=!r.data.key_registered;
+  if(r.data.sql_needed){$('#loginBox').hidden=false;
+    $('#loginTitle').textContent='먼저 SQL을 실행해 주세요';
+    $('#loginHint').textContent='Supabase SQL Editor에서 supabase/admin.sql을 실행한 뒤 새로고침하세요.';
+    $('#loginBtn').disabled=true;return}
+  if(token){showApp();return}
+  $('#loginBox').hidden=false;
+  if(needSetup){
+    $('#loginTitle').textContent='관리자 키 등록';
+    $('#loginHint').textContent='처음 한 번만 정하면 돼요. 8자 이상으로 정하고 꼭 기억해 두세요.';
+    $('#adminKey2').hidden=false;$('#loginBtn').textContent='등록하고 들어가기';
+  }
+}
+async function doLogin(){
+  const key=$('#adminKey').value;
+  if(needSetup&&key!==$('#adminKey2').value){$('#loginMsg').textContent='두 번 입력한 키가 달라요.';return}
+  const r=await api(needSetup?'setup':'login',{method:'POST',body:{key}});
+  if(r.data&&r.data.ok&&r.data.token){
+    token=r.data.token;sessionStorage.setItem('naesakku_admin_token',token);showApp();
+  }else $('#loginMsg').textContent=(r.data&&r.data.message)||'로그인에 실패했어요.';
+}
+function logout(){token='';sessionStorage.removeItem('naesakku_admin_token');
+  $('#appBox').hidden=true;$('#logoutBtn').hidden=true;init()}
+function showApp(){
+  $('#loginBox').hidden=true;$('#appBox').hidden=false;$('#logoutBtn').hidden=false;
+  $('#tabs').innerHTML=TABS.map(([k,l])=>
+    `<button data-tab="${k}" class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+  render();
+}
+function go(k){tab=k;showApp()}
+function render(){
+  ({stats:viewStats,stickers:()=>viewList('stickers'),gallery:()=>viewList('gallery'),
+    comments:()=>viewList('comments'),registrants:()=>viewList('registrants'),
+    reports:viewReports,bulk:viewBulk,errors:viewErrors}[tab]||viewStats)();
+}
+const fmtDate=s=>s?String(s).slice(0,16).replace('T',' '):'';
+const stateBadge=it=>it.is_hidden
+  ?`<span class="badge red">${it.hidden_by_admin?'관리자 가림':'신고 숨김'}</span>`
+  :'<span class="badge green">정상</span>';
+
+async function viewStats(){
+  $('#view').innerHTML='<p class="hint">통계를 불러오는 중…</p>';
+  const r=await api('stats');if(!r.data||!r.data.ok){$('#view').innerHTML='<p>통계를 불러오지 못했어요.</p>';return}
+  const c=r.data.counts,n=v=>v==null?'—':v.toLocaleString();
+  const cards=[['스티커 전체',c.stickers],['공개 스티커',c.stickers_public],
+    ['가려진 스티커',c.stickers_hidden],['타이포 스티커',c.stickers_typo],
+    ['갤러리 전체',c.gallery],['가려진 갤러리',c.gallery_hidden],
+    ['좋아요 합계',r.data.likes_total],['댓글 전체',c.comments],
+    ['가려진 댓글',c.comments_hidden],['등록자',c.registrants],
+    ['신고 기록',c.reports],['스티커 사용 합계',r.data.uses_total],
+    ['미확인 오류',c.errors_unresolved]];
+  const max=Math.max(1,...r.data.daily.map(d=>d.stickers+d.gallery+d.comments));
+  $('#view').innerHTML=`
+   <div class="grid">${cards.map(([l,v])=>`<div class="stat"><div class="n">${n(v)}</div><div class="l">${l}</div></div>`).join('')}</div>
+   <div class="card"><h3>최근 등록</h3>
+     <p>7일: 스티커 ${n(r.data.recent[7].stickers)} · 갤러리 ${n(r.data.recent[7].gallery)} · 댓글 ${n(r.data.recent[7].comments)}<br>
+     30일: 스티커 ${n(r.data.recent[30].stickers)} · 갤러리 ${n(r.data.recent[30].gallery)} · 댓글 ${n(r.data.recent[30].comments)}</p>
+     <div class="bar">${r.data.daily.map(d=>`<div class="col" title="${d.date} 스티커 ${d.stickers} 갤러리 ${d.gallery} 댓글 ${d.comments}">
+       <i style="height:${Math.round((d.stickers+d.gallery+d.comments)/max*100)}%;background:#f48fb1"></i>
+       <span class="d">${d.date.slice(8)}</span></div>`).join('')}</div>
+     <p class="hint">최근 14일 일별 등록 합계(스티커+갤러리+댓글)</p></div>
+   <div class="card"><h3>인기 스티커 TOP 10</h3>${rankTable(r.data.top_stickers.map(s=>
+     [s.name,(s.registrants&&s.registrants.name)||'',s.use_count+'회']))}</div>
+   <div class="card"><h3>좋아요 갤러리 TOP 10</h3>${rankTable(r.data.top_gallery.map(g=>
+     [g.title,g.author_name,'좋아요 '+g.like_count]))}</div>
+   <div class="card"><h3>등록자 TOP 10 (공개 스티커 사용 합계)</h3>${rankTable(r.data.top_owners.map(o=>
+     [o.name,'',o.uses+'회']))}</div>`;
+}
+function rankTable(rows){
+  if(!rows.length)return '<p class="hint">아직 없어요.</p>';
+  return '<table>'+rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')+'</table>';
+}
+
+const LIST_CONF={
+ stickers:{title:'스티커 관리',filters:[['all','전체'],['public','공개'],['private','비공개'],['hidden','가려짐'],['reported','신고 있음']],
+   sorts:[['recent','최신순'],['uses','사용횟수순'],['reports','신고순']]},
+ gallery:{title:'갤러리 관리',filters:[['all','전체'],['hidden','가려짐'],['reported','신고 있음']],
+   sorts:[['recent','최신순'],['likes','좋아요순'],['reports','신고순']]},
+ comments:{title:'댓글 관리',filters:[['all','전체'],['hidden','가려짐'],['reported','신고 있음']],
+   sorts:[['recent','최신순'],['reports','신고순']]},
+ registrants:{title:'등록자 관리',filters:[['all','전체']],sorts:[['recent','최신순']]},
+};
+let listState={};
+async function viewList(type){
+  const conf=LIST_CONF[type];
+  const st=listState[type]=listState[type]||{q:'',filter:'all',sort:'recent',offset:0};
+  $('#view').innerHTML=`<div class="card"><h3>${conf.title}</h3>
+    <div class="row">
+      <input id="q" placeholder="검색" value="${esc(st.q)}" style="flex:1;min-width:140px">
+      <select id="filter">${conf.filters.map(([v,l])=>`<option value="${v}" ${v===st.filter?'selected':''}>${l}</option>`).join('')}</select>
+      <select id="sort">${conf.sorts.map(([v,l])=>`<option value="${v}" ${v===st.sort?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="primary small" onclick="searchList('${type}')">검색</button>
+    </div><div id="listBody"><p class="hint">불러오는 중…</p></div>
+    <div class="row" style="margin-top:12px">
+      <button class="small" onclick="pageList('${type}',-50)">이전</button>
+      <button class="small" onclick="pageList('${type}',50)">다음</button>
+      <span class="hint">${st.offset+1}번째부터</span></div></div>`;
+  const qs=new URLSearchParams({type,q:st.q,filter:st.filter,sort:st.sort,limit:50,offset:st.offset});
+  const r=await api('list&'+qs);
+  const body=$('#listBody');if(!body)return;
+  if(!r.data||!r.data.ok){body.innerHTML='<p>목록을 불러오지 못했어요.</p>';return}
+  if(!r.data.items.length){body.innerHTML='<p class="hint">해당하는 항목이 없어요.</p>';return}
+  body.innerHTML='<table>'+r.data.items.map(it=>rowHtml(type,it)).join('')+'</table>';
+}
+function searchList(type){const st=listState[type];
+  st.q=$('#q').value.trim();st.filter=$('#filter').value;st.sort=$('#sort').value;st.offset=0;viewList(type)}
+function pageList(type,d){const st=listState[type];st.offset=Math.max(0,st.offset+d);viewList(type)}
+function actionBtns(type,it){
+  const hideBtn=it.is_hidden
+    ?`<button class="small" onclick="hideItem('${type}','${it.id}',false)">가리기 해제</button>`
+    :`<button class="small" onclick="hideItem('${type}','${it.id}',true)">가리기</button>`;
+  return hideBtn+` <button class="small danger" onclick="deleteItem('${type}','${it.id}')">삭제</button>`;
+}
+function rowHtml(type,it){
+  if(type==='stickers')return `<tr><td><img class="thumb" loading="lazy" src="${esc(it.image_url)}" alt=""></td>
+    <td><b>${esc(it.name)}</b><br><span class="hint">${esc(it.registrants&&it.registrants.name||'')} · 사용 ${it.use_count}회 · 신고 ${it.report_count||0}</span>
+    ${it.hidden_reason?`<br><span class="hint">사유: ${esc(it.hidden_reason)}</span>`:''}</td>
+    <td>${it.is_public?'<span class="badge">공개</span>':'<span class="badge gray">비공개</span>'} ${stateBadge(it)}</td>
+    <td>${fmtDate(it.created_at)}</td>
+    <td>${actionBtns(type,it)}
+      <button class="small" onclick="togglePublic('${it.id}',${!it.is_public})">${it.is_public?'비공개로':'공개로'}</button>
+      <button class="small" onclick="renameItem('stickers','${it.id}','${esc(it.name)}')">이름 수정</button></td></tr>`;
+  if(type==='gallery')return `<tr><td>${it.thumbnail_url?`<img class="thumb" loading="lazy" src="${esc(it.thumbnail_url)}" alt="">`:''}</td>
+    <td><b>${esc(it.title)}</b><br><span class="hint">${esc(it.author_name)} · 좋아요 ${it.like_count} · 신고 ${it.report_count||0}</span>
+    ${it.hidden_reason?`<br><span class="hint">사유: ${esc(it.hidden_reason)}</span>`:''}</td>
+    <td>${stateBadge(it)}</td><td>${fmtDate(it.created_at)}</td>
+    <td>${actionBtns(type,it)}
+      <button class="small" onclick="renameItem('gallery','${it.id}','${esc(it.title)}')">제목 수정</button></td></tr>`;
+  if(type==='comments')return `<tr><td colspan="2"><b>${esc(it.author_name)}</b> ${esc(it.body)}
+    <br><span class="hint">스티커: ${esc(it.stickers&&it.stickers.name||'')} · 신고 ${it.report_count||0}</span>
+    ${it.hidden_reason?`<br><span class="hint">사유: ${esc(it.hidden_reason)}</span>`:''}</td>
+    <td>${stateBadge(it)}</td><td>${fmtDate(it.created_at)}</td>
+    <td>${actionBtns(type,it)}</td></tr>`;
+  return `<tr><td colspan="2"><b>${esc(it.name)}</b> ${it.instagram_id?'@'+esc(it.instagram_id):''}
+    <br><span class="hint">${esc(it.intro||'')}</span></td>
+    <td>스티커 ${it.sticker_count??'—'}개 · 사용 ${it.uses_total??'—'}회</td>
+    <td>${fmtDate(it.created_at)}</td><td></td></tr>`;
+}
+async function hideItem(type,id,hidden){
+  let reason=null;
+  if(hidden){reason=prompt('가리는 사유 (관리자 화면에만 보여요, 비워도 돼요)','');
+    if(reason===null)return}
+  const r=await api('hide',{method:'POST',body:{type,id,hidden,reason}});
+  if(r.data&&r.data.ok){toast(hidden?'가렸어요.':'가리기를 해제했어요.');render()}
+  else toast((r.data&&r.data.message)||'실패했어요.');
+}
+async function deleteItem(type,id){
+  if(!confirm('정말 삭제할까요? 되돌릴 수 없어요. 가리기만으로 충분한지 먼저 확인해 주세요.'))return;
+  const r=await api('delete',{method:'POST',body:{type,id}});
+  if(r.data&&r.data.ok){toast('삭제했어요.');render()}else toast('삭제에 실패했어요.');
+}
+async function togglePublic(id,isPublic){
+  const r=await api('update',{method:'POST',body:{type:'stickers',id,is_public:isPublic}});
+  if(r.data&&r.data.ok)render();else toast('실패했어요.');
+}
+async function renameItem(type,id,old){
+  const name=prompt(type==='gallery'?'새 제목':'새 이름',old);
+  if(!name||name===old)return;
+  const body=type==='gallery'?{type,id,title:name}:{type,id,name};
+  const r=await api('update',{method:'POST',body});
+  if(r.data&&r.data.ok)render();else toast('실패했어요.');
+}
+
+async function viewReports(){
+  $('#view').innerHTML='<div class="card"><h3>신고 관리</h3><div id="repBody"><p class="hint">불러오는 중…</p></div></div>';
+  const r=await api('list&type=reports&limit=100');
+  const body=$('#repBody');if(!body)return;
+  if(!r.data||!r.data.ok){body.innerHTML='<p>신고 목록을 불러오지 못했어요.</p>';return}
+  if(!r.data.items.length){body.innerHTML='<p class="hint">신고가 없어요.</p>';return}
+  const label={gallery:'갤러리',sticker:'스티커',comment:'댓글'};
+  const typeMap={gallery:'gallery',sticker:'stickers',comment:'comments'};
+  body.innerHTML='<table>'+r.data.items.map(it=>`<tr>
+    <td><span class="badge red">${label[it.target_type]||it.target_type}</span></td>
+    <td>신고 ${it.report_count}건<br><span class="hint">${esc(it.target_id)}</span></td>
+    <td>${fmtDate(it.last_at)}</td>
+    <td><button class="small" onclick="hideItem('${typeMap[it.target_type]}','${it.target_id}',true)">가리기</button>
+    <button class="small" onclick="clearReports('${typeMap[it.target_type]}','${it.target_id}')">신고 초기화</button></td></tr>`).join('')+'</table>'
+    +'<p class="hint">신고 3건이 모이면 자동으로 숨겨져요. 신고 초기화는 기록을 지우고 숨김도 해제해요.</p>';
+}
+async function clearReports(type,id){
+  if(!confirm('신고 기록을 지우고 숨김을 해제할까요?'))return;
+  const r=await api('clear-reports',{method:'POST',body:{type,id}});
+  if(r.data&&r.data.ok){toast('신고가 초기화됐어요.');render()}else toast('실패했어요.');
+}
+
+/* 스티커 대량 업로드 */
+let bulkFiles=[];
+function viewBulk(){
+  $('#view').innerHTML=`<div class="card"><h3>스티커 대량 업로드</h3>
+   <div class="row">
+     <input id="bulkOwner" placeholder="등록자 이름" style="flex:1;min-width:120px">
+     <input id="bulkInsta" placeholder="인스타 아이디 (선택)" style="flex:1;min-width:120px">
+     <input id="bulkPrefix" placeholder="이름 접두사 (선택)" style="flex:1;min-width:120px">
+     <label class="hint"><input type="checkbox" id="bulkPublic" checked> 공개</label>
+   </div>
+   <div class="drop" id="drop">이미지를 끌어다 놓거나 눌러서 여러 장 고르세요 (최대 100장, 장당 512px로 줄여요)
+     <input type="file" id="bulkFile" accept="image/*" multiple hidden></div>
+   <div class="previews" id="bulkPrev"></div>
+   <div class="row" style="margin-top:14px">
+     <button class="primary" id="bulkBtn" onclick="doBulk()" disabled>업로드</button>
+     <span class="hint" id="bulkMsg"></span></div>
+   <progress id="bulkProg" value="0" max="100" hidden></progress></div>`;
+  const drop=$('#drop'),file=$('#bulkFile');
+  drop.onclick=()=>file.click();
+  file.onchange=()=>addBulk([...file.files]);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');
+    addBulk([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))};
+}
+function addBulk(files){
+  bulkFiles=bulkFiles.concat(files).slice(0,100);
+  $('#bulkPrev').innerHTML=bulkFiles.map((f,i)=>`<figure>
+    <img src="${URL.createObjectURL(f)}" alt="">
+    <input value="${esc(f.name.replace(/\.[^.]+$/,''))}" data-i="${i}">
+    <button class="small" onclick="removeBulk(${i})">빼기</button></figure>`).join('');
+  $('#bulkBtn').disabled=!bulkFiles.length;
+  $('#bulkMsg').textContent=bulkFiles.length?bulkFiles.length+'장 준비됐어요.':'';
+}
+function removeBulk(i){bulkFiles.splice(i,1);addBulk([])}
+function shrinkImage(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{const scale=Math.min(1,512/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*scale));
+      c.height=Math.max(1,Math.round(img.height*scale));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL('image/png'))};
+    img.onerror=reject;img.src=URL.createObjectURL(file);
+  });
+}
+async function doBulk(){
+  const owner=$('#bulkOwner').value.trim();
+  if(!owner){toast('등록자 이름을 입력하세요.');return}
+  const names=[...document.querySelectorAll('#bulkPrev input')].map(i=>i.value.trim());
+  const prefix=$('#bulkPrefix').value.trim();
+  const prog=$('#bulkProg');prog.hidden=false;$('#bulkBtn').disabled=true;
+  let done=0,failed=0;
+  for(let i=0;i<bulkFiles.length;i+=10){
+    const chunk=bulkFiles.slice(i,i+10),items=[];
+    for(let j=0;j<chunk.length;j++){
+      try{items.push({name:((prefix?prefix+' ':'')+(names[i+j]||'스티커')).slice(0,60),
+        image_url:await shrinkImage(chunk[j])})}
+      catch(_){failed++}
+    }
+    if(items.length){
+      const r=await api('bulk-stickers',{method:'POST',body:{owner,
+        instagram_id:$('#bulkInsta').value.trim()||null,
+        is_public:$('#bulkPublic').checked,items}});
+      if(r.data&&r.data.ok){done+=r.data.inserted;failed+=r.data.failed.length}
+      else failed+=items.length;
+    }
+    prog.value=Math.round((i+chunk.length)/bulkFiles.length*100);
+    $('#bulkMsg').textContent=done+'장 등록, 실패 '+failed+'장';
+  }
+  toast('대량 업로드 완료: '+done+'장 등록'+(failed?', 실패 '+failed+'장':''));
+  bulkFiles=[];viewBulk();
+}
+
+/* 오류 점검 */
+async function viewErrors(){
+  $('#view').innerHTML='<div class="card"><h3>오류 점검</h3><p class="hint">확인 중…</p></div>';
+  const endpoints=[['/api/health','서버 상태'],['/api/stickers?limit=1','스티커 목록'],
+    ['/api/gallery?limit=1','갤러리 목록'],['/api/stickers/rank','인기순위']];
+  const apiChecks=await Promise.all(endpoints.map(async([url,label])=>{
+    const started=Date.now();
+    try{const r=await fetch(url);return {label,url,status:r.status,ok:r.ok,ms:Date.now()-started}}
+    catch(_){return {label,url,status:0,ok:false,ms:Date.now()-started}}
+  }));
+  const [health,logs]=await Promise.all([api('health'),api('error-logs')]);
+  const h=health.data||{},checks=h.checks||[],set=h.settings||{};
+  const okBadge=ok=>ok?'<span class="badge green">정상</span>':'<span class="badge red">문제</span>';
+  $('#view').innerHTML=`
+   <div class="card"><h3>API 상태</h3><table>
+     ${apiChecks.map(c=>`<tr><td>${c.label}</td><td class="hint">${c.url}</td>
+       <td>${okBadge(c.ok)}</td><td>${c.status||'연결 실패'} · ${c.ms}ms</td></tr>`).join('')}</table>
+     <button class="small" style="margin-top:10px" onclick="render()">다시 확인</button></div>
+   <div class="card"><h3>DB 연결 (테이블별)</h3><table>
+     ${checks.map(c=>`<tr><td>${esc(c.table)}</td><td>${okBadge(c.ok)}</td>
+       <td>${c.rows==null?'조회 불가 (SQL 실행 여부 확인)':c.rows.toLocaleString()+'행'}</td>
+       <td>${c.ms}ms</td></tr>`).join('')}</table>
+     <p class="hint">설정: SUPABASE_URL ${set.supabase_url?'있음':'없음'} ·
+       SUPABASE_SERVICE_ROLE_KEY ${set.supabase_service_role_key?'있음':'없음'} ·
+       ADMIN_TOKEN 환경변수 ${set.admin_token_env?'사용 중':'사용 안 함(DB 키)'}<br>
+       서버 시간 ${esc(h.server_time||'')}</p></div>
+   <div class="card"><h3>오류 로그</h3>
+     ${logs.data&&logs.data.ok
+       ?(logs.data.items.length?'<table>'+logs.data.items.map(l=>`<tr>
+           <td><span class="badge ${l.source==='client'?'gray':''}">${l.source==='client'?'화면':'서버'}</span></td>
+           <td><b>${esc(l.message)}</b><br><span class="hint">${esc(l.path||'')} ${l.status?'· '+l.status:''} ${esc(l.detail||'')}</span></td>
+           <td>${fmtDate(l.created_at)}</td>
+           <td>${l.is_resolved?'<span class="badge green">확인 완료</span>'
+             :`<button class="small" onclick="resolveLog('${l.id}')">확인 완료</button>`}</td></tr>`).join('')+'</table>'
+         :'<p class="hint">기록된 오류가 없어요.</p>')
+       :'<p>'+esc((logs.data&&logs.data.message)||'오류 로그를 불러오지 못했어요.')+'</p>'}
+     <button class="small danger" style="margin-top:10px" onclick="clearLogs()">로그 전체 비우기</button></div>`;
+}
+async function resolveLog(id){
+  const r=await api('error-logs',{method:'POST',body:{id,resolved:true}});
+  if(r.data&&r.data.ok)render();else toast('실패했어요.');
+}
+async function clearLogs(){
+  if(!confirm('오류 로그를 모두 지울까요?'))return;
+  const r=await api('error-logs',{method:'POST',body:{clear:true}});
+  if(r.data&&r.data.ok)render();else toast('실패했어요.');
+}
+$('#adminKey').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+init();
+</script>
+</body>
+</html>

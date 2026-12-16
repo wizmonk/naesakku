@@ -45,7 +45,11 @@ My.M과 같은 환경(GitHub + Vercel + Supabase 서울 리전)으로 운영한�
 - `api/stickers/[id]/comments.js` — 아이콘별 댓글 목록·등록
 - `api/gallery.js` — 갤러리 목록·완성 사진 등록 (사용 스티커 횟수 반영)
 - `api/gallery/[id]/like.js` — 좋아요 토글 (방문자 키로 중복 방지)
-- `api/_lib.js` — 공용 (Supabase, 등록자 본인 확인, 속도 제한)
+- `api/_lib.js` — 공용 (Supabase, 등록자 본인 확인, 속도 제한, 오류 로그)
+- `admin.html` — 관리자 페이지 (공개 화면에 진입 링크 없음, 관리자 키 로그인)
+- `api/admin.js` — 관리자 API (통계, 콘텐츠 가리기·삭제, 스티커 대량 업로드,
+  오류 점검: API·DB 상태와 오류 로그)
+- `supabase/admin.sql` — 관리자 키·오류 로그 테이블, 관리자 가림 컬럼
 - `supabase/schema.sql` — 테이블, RPC, 초기 등록자 gyeji와 스티커 70종 시드
 
 ## 원칙
@@ -71,6 +75,9 @@ My.M과 같은 환경(GitHub + Vercel + Supabase 서울 리전)으로 운영한�
 4. 배포 후 `/api/health`에서 `db: configured`를 확인하고,
    스티커 등록·갤러리 등록·좋아요·댓글이 실제로 저장되는지 확인한다.
 5. 화면 캡처 매뉴얼(`assets/manual/`)을 배포 화면 기준으로 갱신한다.
+6. 관리자: SQL Editor에서 `supabase/admin.sql`을 실행한 뒤 `/admin.html`에
+   들어가 관리자 키를 바로 등록한다. (또는 Vercel 환경변수 `ADMIN_TOKEN`을
+   먼저 정해 두면 그 키로 로그인한다.)
 
 ## 한계와 다음 단계
 
