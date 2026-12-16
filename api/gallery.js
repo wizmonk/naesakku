@@ -19,6 +19,18 @@ async function handleGet(req, res, db) {
     'gallery_posts?select=' + SELECT + '&order=' + encodeURIComponent(order) +
     '&limit=' + limit, { method: 'GET' });
   if (!response.ok || !Array.isArray(data)) return upstreamError(res, 'GET gallery', response.status);
+  // visitor_key가 오면 내 좋아요 여부를 함께 준다 (새로고침 후 상태 유지)
+  const visitorKey = typeof query.visitor_key === 'string' ? query.visitor_key : '';
+  if (/^[A-Za-z0-9_-]{16,128}$/.test(visitorKey) && data.length) {
+    const ids = data.map((g) => g.id).join(',');
+    const likes = await supabaseRequest(db,
+      'gallery_likes?select=post_id&visitor_key=eq.' + encodeURIComponent(visitorKey) +
+      '&post_id=in.(' + ids + ')', { method: 'GET' });
+    const likedSet = new Set(likes.response.ok && Array.isArray(likes.data)
+      ? likes.data.map((l) => l.post_id) : []);
+    data.forEach((g) => { g.liked_by_me = likedSet.has(g.id); });
+    return sendJson(res, 200, { ok: true, configured: true, posts: data }, 'private, no-store');
+  }
   return sendJson(res, 200, { ok: true, configured: true, posts: data },
     'public, s-maxage=15, stale-while-revalidate=120');
 }
