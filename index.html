@@ -175,6 +175,24 @@ input[type=text],textarea,select{width:100%;border:2px solid #ffd9c7;border-radi
 .comment b{color:#b93a5e}
 footer{border-top:2px solid #ffd9c7;margin-top:28px;padding:18px;text-align:center;color:#8a6d5f;font-size:14px}
 footer a{font-weight:900;cursor:pointer;text-decoration:underline}
+.searchrow{display:flex;gap:6px;align-items:center;margin-top:8px;flex:none;flex-wrap:wrap}
+.searchrow input[type=search]{flex:1;min-width:130px;border:2px solid #ffd9c7;border-radius:999px;padding:8px 12px;font:inherit;background:#fff}
+.searchrow select{width:auto;max-width:112px;border-radius:999px;padding:8px 8px;font-weight:800;color:#7a3b4d}
+.searchrow input[type=search]{min-width:0}
+.searchrow .minebtn{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:8px 12px;font-weight:900;white-space:nowrap}
+.searchrow .minebtn.on{background:#e75480;border-color:#e75480;color:#fff}
+input[type=password]{width:100%;border:2px solid #ffd9c7;border-radius:10px;padding:9px;font:inherit;background:#fff}
+#serverBanner{display:none;margin:0 0 14px;padding:12px 16px;border:2px solid #ffc9d6;background:#fff0f5;border-radius:16px;font-weight:800;color:#7a3b4d;line-height:1.5}
+#serverBanner.on{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#serverBanner span{flex:1;min-width:200px}
+.typo-history{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.typo-history button{border:2px solid #e3d4f7;background:#fff;border-radius:10px;padding:2px;width:74px;height:52px}
+.typo-history button img{width:100%;height:100%;object-fit:contain;display:block}
+.sticker-preview{display:none;margin-top:8px;border:2px dashed #ffc9d6;border-radius:14px;padding:8px;text-align:center;background:repeating-conic-gradient(#fff5f8 0% 25%,#fff 0% 50%) 0 0/22px 22px}
+.sticker-preview.on{display:block}.sticker-preview img{max-width:140px;max-height:120px;object-fit:contain}
+.comment .cmeta{float:right;display:flex;gap:2px}
+.morebtn{display:block;margin:16px auto 4px}
+.layer.pinching{outline:3px solid #7b4bc4;outline-offset:3px}
 /* 팝업 */
 .modal{display:none;position:fixed;inset:0;background:rgba(40,20,25,.62);z-index:100;align-items:center;justify-content:center;padding:16px}
 .modal.on{display:flex}
@@ -225,9 +243,11 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <button data-view="editor">꾸미기</button>
     <button data-view="gallery">갤러리</button>
   </nav>
+  <button type="button" class="menutoggle" onclick="openManual()">도움말</button>
   <button type="button" class="menutoggle" id="menuToggle" onclick="toggleMenus()" aria-expanded="true">메뉴 접기</button>
 </header>
 <main>
+<div id="serverBanner" role="status"></div>
 <!-- 소개 -->
 <section id="view-intro" class="view on">
   <div class="hero">
@@ -254,6 +274,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
       <span style="font-weight:900">@</span>
       <input type="text" id="myInsta" placeholder="인스타 아이디" style="flex:1;min-width:160px">
       <button class="small" onclick="saveMyInsta()">저장</button>
+      <button class="small" onclick="deleteMyInsta()">삭제</button>
     </div>
     <div id="myInstaState" class="hint"></div>
   </div>
@@ -309,6 +330,13 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
             <button type="button" id="filterAll" class="on" onclick="setPaletteFilter('all')">전체 <span id="filterAllCnt"></span></button>
             <button type="button" id="filterTypo" class="typo" onclick="setPaletteFilter('typo')">✏️ 타이포만 <span id="filterTypoCnt"></span></button>
           </div>
+          <div class="searchrow">
+            <input type="search" id="paletteSearch" placeholder="스티커 이름·등록자 검색" aria-label="스티커 검색" oninput="paletteQuery=this.value;renderPalette()">
+            <select id="paletteSort" aria-label="스티커 정렬" onchange="paletteSort=this.value;renderPalette()">
+              <option value="default">기본순</option><option value="popular">인기순</option>
+              <option value="recent">최신순</option><option value="name">이름순</option>
+            </select>
+          </div>
           <div class="palette" id="palette"></div>
           <p class="hint">누르면 바로 캔버스에 붙어요. 여러 개 붙인 뒤 닫기를 누르거나 책갈피를 다시 눌러 접어요. 초기 스티커는 My.M 미니미 70종(등록자 gyeji)이에요.</p>
         </div>
@@ -324,6 +352,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
             <img id="typoPreview" alt="랜덤 타이포 스티커 미리보기">
             <div class="typo-style" id="typoStyle"></div>
           </div>
+          <div class="typo-history" id="typoHistory" aria-label="최근 만든 타이포 후보"></div>
           <div class="row">
             <button class="small" onclick="makeTypo()">🎲 랜덤 타이포 만들기</button>
             <button class="small" onclick="attachTypo()">캔버스에 붙이기</button>
@@ -354,6 +383,8 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <button type="button" data-sel onclick="duplicateSel()">복제</button>
         <button type="button" data-sel onclick="deleteSel()">삭제</button>
         <button type="button" id="undoBtn" onclick="undo()" disabled>↩ 실행취소</button>
+        <button type="button" id="redoBtn" onclick="redo()" disabled>↪ 다시실행</button>
+        <button type="button" data-sel onclick="bringIntoCanvas()">화면 안으로</button>
         <div class="quickmove" aria-label="선택한 사진·스티커 이동">
           <label>가로 이동 <input type="range" id="qX" min="-100" max="100" value="0" disabled aria-label="가로 이동"><output id="qoX">--</output></label>
           <label>세로 이동 <input type="range" id="qY" min="-100" max="100" value="0" disabled aria-label="세로 이동"><output id="qoY">--</output></label>
@@ -362,6 +393,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
       </div>
       <div class="row" style="justify-content:center">
         <button class="btn" onclick="downloadJpg()">JPG 다운로드</button>
+        <button class="btn sub" id="shareBtn" onclick="shareJpg()">공유하기</button>
         <button class="btn sub" onclick="registerGallery()">갤러리에 등록</button>
       </div>
     </div>
@@ -371,9 +403,9 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <h3>선택한 것 조정</h3>
         <div id="selName" class="hint">캔버스에서 사진 프레임이나 스티커를 눌러 선택하세요.</div>
         <label class="sl">크기 <output id="oSize"></output></label>
-        <input type="range" id="rSize" min="10" max="100" value="50">
+        <input type="range" id="rSize" min="8" max="140" value="50">
         <label class="sl">회전 <output id="oRot"></output></label>
-        <input type="range" id="rRot" min="-45" max="45" value="0">
+        <input type="range" id="rRot" min="-180" max="180" value="0">
         <label class="sl">가로 이동 <output id="oX"></output></label>
         <input type="range" id="rX" min="-100" max="100" value="50">
         <label class="sl">세로 이동 <output id="oY"></output></label>
@@ -385,7 +417,10 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
           <button class="small" onclick="moveOrder(-1)">뒤로</button>
           <button class="small" onclick="duplicateSel()">복제</button>
           <button class="small" onclick="deleteSel()">삭제</button>
+          <button class="small" id="replacePhotoBtn" onclick="document.getElementById('replaceFile').click()">선택 사진 교체</button>
         </div>
+        <input type="file" id="replaceFile" accept="image/*" hidden>
+        <p class="hint">모바일에서는 사진·스티커를 두 손가락으로 벌리거나 오므려 크기를 바꾸고, 두 손가락을 돌리면 회전해요.</p>
       </div>
       <div class="panel" style="margin-top:14px">
         <h3>내 스티커 등록</h3>
@@ -402,7 +437,9 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
           <label style="font-size:13px;font-weight:800"><input type="checkbox" id="stPublic" checked> 공개</label>
         </div>
         <input type="file" id="stFile" accept="image/*" hidden>
-        <p class="hint">공개하면 다른 사람도 쓸 수 있고 사용횟수가 쌓여 인기순위에 올라요. 비공개는 나만 써요. 등록자 이름으로 등록자 인기순위에도 집계돼요.</p>
+        <div class="sticker-preview" id="stPreview"><img id="stPreviewImg" alt="등록할 스티커 미리보기"><div class="hint">투명 배경이 체커 무늬로 보여요. 확인 후 등록을 누르세요.</div></div>
+        <div class="row"><button class="small" id="stRegisterBtn" onclick="registerMySticker()" disabled>이 스티커 등록하기</button></div>
+        <p class="hint">공개하면 다른 사람도 쓸 수 있고 사용횟수가 쌓여 인기순위에 올라요. 비공개는 나만 써요. 등록자 이름으로 등록자 인기순위에도 집계돼요. 본인 확인은 이 브라우저에 저장된 키로 하니, 기기를 바꾸면 같은 이름으로 수정할 수 없어요. 그때는 새 이름을 써 주세요.</p>
         <div id="myStickers"></div>
       </div>
     </div>
@@ -421,11 +458,20 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
   <div id="gtab-rank" class="gtab on">
     <div class="rank1" id="rank1"></div>
     <div class="rank23" id="rank23"></div>
-    <p class="hint" style="text-align:center;color:#8a6d5f">좋아요 순위 1~3위에는 검은콩 왕관이 붙어요. 1위는 크게, 2·3위는 절반 크기로 나란히 보여요.</p>
+    <p class="hint" style="text-align:center;color:#8a6d5f">좋아요 순위 1~3위에는 검은콩 왕관이 붙어요. 동점이면 모두 같은 등수이고, 1등이 3명 이상이면 2·3등은 표시하지 않아요.</p>
   </div>
 
   <div id="gtab-grid" class="gtab">
+    <div class="searchrow" style="margin:0 0 14px">
+      <input type="search" id="gallerySearch" placeholder="제목·작성자 검색" aria-label="갤러리 검색" oninput="galleryQuery=this.value;galleryShown=24;renderGallery()">
+      <button type="button" class="minebtn" id="galleryMineBtn" aria-pressed="false" onclick="toggleGalleryMine()">내 사진만 보기</button>
+      <select id="gallerySort" aria-label="갤러리 정렬" onchange="gallerySort=this.value;renderGallery()">
+        <option value="likes">좋아요순</option><option value="recent">최신순</option><option value="title">제목순</option>
+      </select>
+    </div>
     <div class="grid" id="galleryGrid"></div>
+    <p class="hint" id="galleryCount" style="text-align:center;color:#8a6d5f"></p>
+    <button type="button" class="small morebtn" id="galleryMore" onclick="galleryShown+=24;renderGallery()" hidden>더 보기</button>
   </div>
 
   <div id="gtab-sticker" class="gtab">
@@ -441,12 +487,12 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <div id="ownerRank"></div>
         <div class="panel" id="commentPanel" style="margin-top:14px">
           <h3 id="commentTitle">스티커 댓글</h3>
-          <div id="commentList"><p class="hint">왼쪽 순위에서 스티커를 눌러 댓글을 확인하세요.</p></div>
+          <div id="commentList"><p class="hint">순위에서 스티커를 눌러 댓글을 확인하세요.</p></div>
           <label class="sl">댓글 쓰기</label>
           <input type="text" id="commentName" placeholder="이름">
           <div style="height:8px"></div>
           <textarea id="commentText" rows="2" placeholder="이 스티커 어때요?"></textarea>
-          <div class="row"><button class="small" onclick="addComment()">댓글 등록</button></div>
+          <div class="row"><button class="small" id="commentBtn" onclick="addComment()">댓글 등록</button><button class="reportbtn" onclick="reportSticker()">이 스티커 신고</button></div>
         </div>
       </div>
     </div>
@@ -466,10 +512,26 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <input type="text" id="galTitle" maxlength="80" placeholder="예: 오늘의 꾸미기">
     <label class="sl">작성자 이름</label>
     <input type="text" id="galAuthor" maxlength="40" placeholder="예: 몽크">
-    <p class="hint">작성자 인스타 아이디는 저장해 둔 아이디가 자동으로 연결돼요.</p>
+    <label class="sl">삭제 비밀번호</label>
+    <input type="password" id="galPassword" maxlength="64" autocomplete="new-password" placeholder="4자 이상 · 삭제할 때 필요해요">
+    <p class="hint">작성자 인스타 아이디는 저장해 둔 아이디가 자동으로 연결돼요. 삭제 비밀번호는 해시로만 저장되며, 잊으면 사진을 지울 수 없으니 기억해 두세요.</p>
     <div class="row" style="margin-top:14px">
       <button class="btn" id="galRegBtn" onclick="confirmRegisterGallery()">등록하기</button>
       <button class="btn sub" onclick="closeModal('galleryRegModal')">취소</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="galleryDeleteModal">
+  <div class="sheet" style="max-width:420px">
+    <button class="x" onclick="closeModal('galleryDeleteModal')">✕</button>
+    <h2>갤러리 사진 삭제</h2>
+    <p class="hint" style="color:#6b5548;line-height:1.6">등록할 때 정한 삭제 비밀번호를 입력하세요. 다른 기기에서도 비밀번호만 맞으면 지울 수 있어요.</p>
+    <label class="sl">삭제 비밀번호</label>
+    <input type="password" id="galDeletePassword" maxlength="64" autocomplete="current-password" placeholder="삭제 비밀번호">
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="galDeleteBtn" onclick="confirmDeleteGallery()">삭제하기</button>
+      <button class="btn sub" onclick="closeModal('galleryDeleteModal')">취소</button>
     </div>
   </div>
 </div>
@@ -481,7 +543,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <img class="big" id="photoBig" alt="갤러리 사진 크게보기">
     <div class="row" style="align-items:center;margin-top:12px">
       <span id="photoMeta" style="flex:1"></span>
-      <button class="like" id="photoLike"></button><button class="reportbtn" id="photoReport" onclick="reportGallery(photoIdx)">신고·숨기기</button>
+      <button class="like" id="photoLike"></button><button class="reportbtn" id="photoReport" onclick="reportGallery(photoIdx)">신고·숨기기</button><button class="reportbtn" id="photoDelete" onclick="deleteGallery(photoIdx)" hidden>삭제</button>
     </div>
   </div>
 </div>
@@ -524,11 +586,14 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
-function go(v){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));window.scrollTo({top:0})}
+function go(v){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));window.scrollTo({top:0});
+  if(v==='editor'&&typeof myInstaId==='function'&&!myInstaId()&&!store.get('naesakku_insta_asked'))
+    setTimeout(()=>$('#firstInstaModal').classList.add('on'),600)}
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 $$('.tabbtn').forEach(b=>b.onclick=()=>{$$('.tabbtn').forEach(x=>x.classList.toggle('on',x===b));$$('.gtab').forEach(s=>s.classList.toggle('on',s.id==='gtab-'+b.dataset.gtab))});
 function closeModal(id){$('#'+id).classList.remove('on')}
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal.on').forEach(m=>m.classList.remove('on'))});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---- 서버 연결 (My.M과 같은 방식: API가 없으면 샘플 데이터로 동작) ---- */
@@ -594,6 +659,7 @@ function saveMyInsta(){
   store.set('naesakku_my_insta',id);syncMyInsta();
   toast('인스타 아이디 @'+id+' 저장했어요');
 }
+function deleteMyInsta(){store.set('naesakku_my_insta','');$('#myInsta').value='';syncMyInsta();toast('인스타 아이디를 지웠어요')}
 function saveFirstInsta(){
   const id=cleanInsta($('#firstInsta').value);
   if(!id){toast('인스타 아이디를 확인해 주세요');return}
@@ -644,15 +710,22 @@ try{
 /* ---- 편집 캔버스 ---- */
 const stage=$('#stage');
 let layers=[], selId=null, seq=0, sampleIdx=0;
-let undoStack=[];
+let undoStack=[],redoStack=[];
 function snapshot(){return JSON.stringify({layers,selId,bg:currentBg[0]})}
+function syncUndoBtns(){const u=$('#undoBtn'),r=$('#redoBtn');
+  if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length}
 function pushUndo(){try{undoStack.push(snapshot());if(undoStack.length>30)undoStack.shift();
-  const b=$('#undoBtn');if(b)b.disabled=false}catch(_){}}
+  redoStack=[];syncUndoBtns()}catch(_){}}
+function applySnapshot(json){const st=JSON.parse(json);layers=st.layers;selId=st.selId;
+  const bg=bgs.find(b=>b[0]===st.bg);if(bg){currentBg=bg;stage.style.background=bg[1]}render()}
 function undo(){const prev=undoStack.pop();if(!prev){toast('되돌릴 작업이 없어요');return}
-  const st=JSON.parse(prev);layers=st.layers;selId=st.selId;
-  const bg=bgs.find(b=>b[0]===st.bg);if(bg){currentBg=bg;stage.style.background=bg[1]}
-  const b=$('#undoBtn');if(b)b.disabled=!undoStack.length;
-  render();toast('실행 취소했어요')}
+  redoStack.push(snapshot());applySnapshot(prev);syncUndoBtns();toast('실행 취소했어요')}
+function redo(){const next=redoStack.pop();if(!next){toast('다시 실행할 작업이 없어요');return}
+  undoStack.push(snapshot());applySnapshot(next);syncUndoBtns();toast('다시 실행했어요')}
+function bringIntoCanvas(){const l=cur();if(!l)return;pushUndo();l.touched=true;
+  const h=l.type==='photo'?l.w*0.8/(l.full?0.8:(l.ratio||0.8)):l.w*0.8;
+  l.x=Math.min(Math.max(l.x,0),Math.max(0,100-l.w));
+  l.y=Math.min(Math.max(l.y,0),Math.max(0,100-h));render();toast('화면 안으로 가져왔어요')}
 const samples=['assets/sample1.jpg','assets/sample2.jpg','assets/sample3.jpg','assets/sample4.jpg'];
 const bgs=[['핑크','linear-gradient(160deg,#ffe9f2,#fff6e8 55%,#e3f2ff)',[[0,'#ffe9f2'],[.55,'#fff6e8'],[1,'#e3f2ff']]],
 ['하늘','linear-gradient(160deg,#dff3ff,#f4fbff)',[[0,'#dff3ff'],[1,'#f4fbff']]],
@@ -720,6 +793,8 @@ function addSample(){addPhoto(samples[sampleIdx++%samples.length],true)}
 $('#photoFile').onchange=async e=>{
   const room=Math.max(0,4-photoCount());
   const all=[...e.target.files];e.target.value='';
+  if(all.some(f=>/heic|heif/i.test(f.type+' '+f.name)))
+    toast('HEIC 사진은 기기에 따라 안 열릴 수 있어요. 안 되면 JPG로 바꿔 올려주세요');
   if(!room){toast('사진은 최대 4장까지예요. 하나를 지우고 올려주세요');return}
   const files=all.slice(0,room);
   if(all.length>room)toast('사진은 최대 4장이라 '+room+'장만 올려요');
@@ -732,6 +807,15 @@ $('#photoFile').onchange=async e=>{
     catch(_){toast('사진을 열 수 없어요. JPG·PNG 사진으로 올려주세요')}
   }
   shrunk.forEach((u,i,arr)=>addPhoto(u,i===arr.length-1))};
+$('#replaceFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';const l=cur();
+  if(!f||!l||l.type!=='photo'){toast('교체할 사진을 먼저 선택하세요');return}
+  const url=await new Promise(res=>{const r=new FileReader();
+    r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)});
+  if(!url){toast('사진을 열 수 없어요. JPG·PNG 사진으로 올려주세요');return}
+  pushUndo();l.src=await shrinkDataUrl(url,1600,'image/jpeg',.88);l.touched=true;
+  const im=new Image();im.onload=()=>{l.ratio=Math.min(1.9,Math.max(0.45,im.naturalWidth/im.naturalHeight));render()};
+  im.src=l.src;render();toast('선택한 사진을 교체했어요')};
 /* 스티커 서랍: 우측 책갈피로 열고 닫기 */
 function toggleStickerDrawer(force){
   const d=$('#stickerDrawer'),open=force!==undefined?force:!d.classList.contains('open');
@@ -752,16 +836,16 @@ function toggleTypoDrawer(force){
 }
 /* 캔버스 바로 아래 빠른 도구 바 */
 function quickSize(delta){const l=cur();if(!l)return;pushUndo();l.touched=true;
-  l.w=Math.min(100,Math.max(10,l.w+delta));render()}
+  l.w=Math.min(140,Math.max(8,l.w+delta));render()}
 function quickRot(delta){const l=cur();if(!l)return;pushUndo();l.touched=true;
-  l.rot=Math.min(45,Math.max(-45,l.rot+delta));render()}
+  l.rot=((l.rot+delta+180)%360+360)%360-180;render()}
 
 /* 초기 스티커: My.M 스티커 70종, 등록자 gyeji */
 const miniFiles=[...Array(10)].flatMap((_,i)=>['red-'+(i+1),'gray-'+(i+1)])
   .concat([1,2,3,4,5].flatMap(g=>[...Array(10)].map((_,i)=>'mini'+g+'-'+String(i+1).padStart(2,'0'))));
 function miniName(f){return '미니미 '+f.replace('red-','레드 ').replace('gray-','그레이 ')}
 let paletteItems=miniFiles.map(f=>({kind:'img',src:'assets/mini/'+f+'.png',name:miniName(f),owner:'gyeji',insta:'gyeji06',source:'initial'}));
-let paletteFilter='all', highlightName=null;
+let paletteFilter='all', highlightName=null, paletteQuery='', paletteSort='default';
 /* 타이포 스티커 판별: source가 typo이거나 이름이 '… 타이포'로 끝나는 것 */
 function isTypoSticker(p){return p.source==='typo'||/ 타이포( \d+)?$/.test(p.name||'')}
 function setPaletteFilter(f){paletteFilter=f;renderPalette();
@@ -773,11 +857,17 @@ function renderPalette(){
   $('#filterTypoCnt').textContent=typoCnt;
   $('#filterAll').classList.toggle('on',paletteFilter==='all');
   $('#filterTypo').classList.toggle('on',paletteFilter==='typo');
-  const items=paletteFilter==='typo'?paletteItems.filter(isTypoSticker):paletteItems;
+  let items=paletteFilter==='typo'?paletteItems.filter(isTypoSticker):paletteItems;
+  const q=paletteQuery.trim().toLowerCase();
+  if(q)items=items.filter(p=>(p.name+' '+p.owner).toLowerCase().includes(q));
+  if(paletteSort==='popular')items=[...items].sort((a,b)=>(b.uses||0)-(a.uses||0));
+  else if(paletteSort==='recent')items=[...items].sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  else if(paletteSort==='name')items=[...items].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   $('#palette').innerHTML='';
   if(!items.length){
     const d=document.createElement('div');d.className='empty';
-    d.innerHTML='아직 타이포 스티커가 없어요.<br>오른쪽 <b>타이포 책갈피</b>에서 문구로 만들어 등록해 보세요.';
+    d.innerHTML=q?'검색 결과가 없어요. 다른 이름으로 찾아보세요.'
+      :'아직 타이포 스티커가 없어요.<br>오른쪽 <b>타이포 책갈피</b>에서 문구로 만들어 등록해 보세요.';
     $('#palette').appendChild(d);return;
   }
   items.forEach(p=>{
@@ -794,7 +884,7 @@ const stickerKey=s=>s.id?'id:'+s.id:'nm:'+s.name+'|'+s.owner;
 function dedupeStickers(list){const seen=new Set(),out=[];
   list.forEach(s=>{const k=stickerKey(s);if(!seen.has(k)){seen.add(k);out.push(s)}});return out}
 function paletteItemOf(s){return{kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,
-  insta:s.insta,source:s.source||'upload',mine:true}}
+  insta:s.insta,source:s.source||'upload',mine:true,uses:s.uses||0,created:s.created||new Date().toISOString()}}
 /* 등록·공개전환 직후 팔레트·인기순위·내 목록을 한 번에 즉시 갱신한다.
    비공개 내 스티커도 팔레트에는 넣어 나만 쓸 수 있게 하고, 순위에는 공개만 올린다. */
 function syncStickerLists(s,showInDrawer){
@@ -813,7 +903,7 @@ function syncStickerLists(s,showInDrawer){
 }
 function addSticker(p){
   pushUndo();
-  layers.push({id:++seq,type:'sticker',kind:p.kind,src:p.src,emo:p.emo,stickerId:p.id||null,x:62,y:64,w:24,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner});
+  layers.push({id:++seq,type:'sticker',kind:p.kind,src:p.src,emo:p.emo,stickerId:p.id||null,x:62,y:64,w:24,ratio:1,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner});
   bumpUse(p.name);render();select(seq);
 }
 function addRandomSticker(){
@@ -840,20 +930,93 @@ function render(){
   updateEmptyState();
   syncPanel();
 }
-function startDrag(e,l,d){
-  select(l.id);e.preventDefault();pushUndo();d.classList.add('dragging');
-  l.touched=true; /* 드래그를 시작하면 자동 배치가 위치를 되돌리지 않게 한다 */
-  const r=stage.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=l.x,oy=l.y;
-  function mv(ev){
-    const nx=ox+(ev.clientX-sx)/r.width*100,ny=oy+(ev.clientY-sy)/r.height*100;
-    /* 사진은 자동 얼굴 피하기·위치 제한 없이 드래그한 위치 그대로 이동한다.
-       스티커는 기존처럼 캔버스 근처 범위로 제한한다(자동 배치의 얼굴 피하기는 별도 유지). */
-    if(l.type==='photo'){l.x=nx;l.y=ny}
-    else{l.x=Math.min(92,Math.max(-10,nx));l.y=Math.min(92,Math.max(-10,ny))}
-    d.style.left=l.x+'%';d.style.top=l.y+'%';syncMoveSliders(l)}
-  function up(){l.touched=true;d.classList.remove('dragging');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);syncPanel()}
-  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+/* 캔버스 제스처: 한 손가락 드래그 + 두 손가락 핀치 확대·축소·회전.
+   두 번째 손가락이 다른 사진이나 빈 캔버스에 닿아도 처음 잡은 요소를 조정한다. */
+const gesturePointers=new Map();
+let gesture=null;
+function layerHeightPct(l){return l.type==='photo'
+  ? l.w*0.8/(l.full?0.8:(l.ratio||0.8)) : l.w*0.8*(l.ratio?0.8/l.ratio:1)}
+function gestureMetrics(){
+  const pts=[...gesturePointers.values()];
+  if(pts.length<2)return null;
+  const [a,b]=pts,dx=b.x-a.x,dy=b.y-a.y;
+  return {dist:Math.max(1,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx)*180/Math.PI,
+    cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};
 }
+function startDrag(e,l,d){
+  e.preventDefault();
+  if(gesture&&gesturePointers.size>=1&&gesture.layer!==l){
+    /* 제스처 중 두 번째 손가락: 원래 요소를 핀치 대상으로 유지 */
+    gesturePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    beginPinch();return;
+  }
+  select(l.id);pushUndo();l.touched=true;
+  gesture={layer:l,el:d,rect:stage.getBoundingClientRect(),
+    sx:e.clientX,sy:e.clientY,ox:l.x,oy:l.y,pinch:null};
+  gesturePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  d.classList.add('dragging');
+}
+function beginPinch(){
+  if(!gesture)return;
+  const m=gestureMetrics();if(!m)return;
+  const l=gesture.layer;
+  gesture.pinch={...m,w:l.w,rot:l.rot,
+    centerX:l.x+l.w/2,centerY:l.y+layerHeightPct(l)/2};
+  gesture.el.classList.add('pinching');
+}
+stage.addEventListener('pointerdown',e=>{
+  if(gesture&&gesturePointers.size===1&&!gesturePointers.has(e.pointerId)){
+    e.preventDefault();
+    gesturePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    beginPinch();
+  }
+});
+addEventListener('pointermove',e=>{
+  if(!gesture||!gesturePointers.has(e.pointerId))return;
+  gesturePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const l=gesture.layer,r=gesture.rect,d=gesture.el;
+  if(gesturePointers.size>=2){
+    if(!gesture.pinch)beginPinch();
+    const m=gestureMetrics(),p=gesture.pinch;
+    if(!m||!p)return;
+    l.w=Math.round(Math.min(140,Math.max(8,p.w*m.dist/p.dist))*10)/10;
+    let rot=p.rot+(m.angle-p.angle);
+    l.rot=Math.round(((rot+180)%360+360)%360-180);
+    const cx=p.centerX+(m.cx-p.cx)/r.width*100;
+    const cy=p.centerY+(m.cy-p.cy)/r.height*100;
+    l.x=Math.round((cx-l.w/2)*10)/10;
+    l.y=Math.round((cy-layerHeightPct(l)/2)*10)/10;
+    d.style.left=l.x+'%';d.style.top=l.y+'%';d.style.width=l.w+'%';
+    d.style.transform='rotate('+l.rot+'deg)';
+    syncMoveSliders(l);
+    $('#rSize').value=l.w;$('#oSize').textContent=l.w+'%';
+    $('#rRot').value=l.rot;$('#oRot').textContent=l.rot+'°';
+    return;
+  }
+  const nx=gesture.ox+(e.clientX-gesture.sx)/r.width*100;
+  const ny=gesture.oy+(e.clientY-gesture.sy)/r.height*100;
+  if(l.type==='photo'){l.x=nx;l.y=ny}
+  else{l.x=Math.min(92,Math.max(-10,nx));l.y=Math.min(92,Math.max(-10,ny))}
+  d.style.left=l.x+'%';d.style.top=l.y+'%';syncMoveSliders(l);
+},{passive:false});
+function endGesturePointer(e){
+  if(!gesture||!gesturePointers.has(e.pointerId))return;
+  gesturePointers.delete(e.pointerId);
+  if(gesturePointers.size===1){
+    /* 핀치에서 한 손가락으로 돌아올 때 위치가 튀지 않게 기준을 다시 잡는다 */
+    const pt=[...gesturePointers.values()][0],l=gesture.layer;
+    gesture.sx=pt.x;gesture.sy=pt.y;gesture.ox=l.x;gesture.oy=l.y;gesture.pinch=null;
+    gesture.el.classList.remove('pinching');
+    return;
+  }
+  if(gesturePointers.size===0){
+    gesture.layer.touched=true;
+    gesture.el.classList.remove('dragging','pinching');
+    gesture=null;render();
+  }
+}
+addEventListener('pointerup',endGesturePointer);
+addEventListener('pointercancel',endGesturePointer);
 function cur(){return layers.find(l=>l.id===selId)}
 function select(id){selId=id;render()}
 /* 가로·세로 이동 슬라이더(빠른 도구 바 + 조정 패널)를 현재 위치와 맞춘다.
@@ -929,11 +1092,23 @@ async function downloadJpg(){
   a.href=c.toDataURL('image/jpeg',.92);a.click();
   toast('JPG로 내려받았어요');recordStickerUses();
 }
+async function shareJpg(){
+  if(!photoCount()){toast('먼저 사진을 올려주세요');return}
+  try{
+    const c=await renderCanvas(1080);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+    const file=new File([blob],'naesakku.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'내사꾸'});recordStickerUses();return;
+    }
+  }catch(e){if(e&&e.name==='AbortError')return}
+  toast('이 기기에서는 공유가 안 돼 JPG로 내려받아요');downloadJpg();
+}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
 
 
 /* ---- 간단 스티커 생성기: 랜덤 타이포그라피 ---- */
-let currentTypo=null;
+let currentTypo=null;const typoHistory=[];
 const typoPalettes=[
  {name:'핑크 팡팡',fill:'#e75480',stroke:'#7a1f3d',accent:'#ffb3c8',bg:'#fff0f5'},
  {name:'하늘 소다',fill:'#1f8ac0',stroke:'#0d4a6b',accent:'#ffd166',bg:'#e8f7ff'},
@@ -1024,11 +1199,17 @@ function makeTypo(silent){
   x.restore();typoDeco(x,W,H,pal);
   const layoutName={wave:'물결 글자',arc:'무지개 아치',stack:'쌓은 글자',tilt:'기울인 그라데이션',badge:'뱃지 배경'}[layout];
   currentTypo={src:c.toDataURL('image/png'),text,style:pal.name+' · '+layoutName};
+  typoHistory.unshift(currentTypo);if(typoHistory.length>5)typoHistory.pop();
+  $('#typoHistory').innerHTML=typoHistory.map((t,i)=>
+    `<button type="button" title="이 후보로 되돌리기 · ${esc(t.style)}" onclick="restoreTypo(${i})"><img src="${t.src}" alt=""></button>`).join('');
   $('#typoPreview').src=currentTypo.src;
   $('#typoStyle').textContent='스타일: '+currentTypo.style;
   if(!silent)toast('랜덤 타이포 스티커를 만들었어요 · '+currentTypo.style);
   return currentTypo;
 }
+function restoreTypo(i){const t=typoHistory[i];if(!t)return;currentTypo=t;
+  $('#typoText').value=t.text;$('#typoPreview').src=t.src;
+  $('#typoStyle').textContent='스타일: '+t.style;toast('이전 타이포 후보로 되돌렸어요')}
 function ensureTypo(){return currentTypo&&currentTypo.text===$('#typoText').value.trim().replace(/\s+/g,' ')?currentTypo:makeTypo()}
 function attachTypo(){
   const t=ensureTypo();if(!t)return;
@@ -1071,14 +1252,25 @@ let myStickers=[
  {name:'미니미 그레이 1',owner:'gyeji',insta:'gyeji06',intro:'My.M 미니미 등록자',src:'assets/mini/gray-1.png',public:true}];
 let pendingStickerSrc=null;
 $('#stFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{pendingStickerSrc=r.result;registerMySticker()};r.readAsDataURL(f);e.target.value=''};
+  r.onload=()=>{pendingStickerSrc=r.result;
+    $('#stPreviewImg').src=pendingStickerSrc;$('#stPreview').classList.add('on');
+    $('#stRegisterBtn').disabled=false;toast('미리보기를 확인하고 등록을 눌러주세요')};
+  r.readAsDataURL(f);e.target.value=''};
+let stRegBusy=false;
 async function registerMySticker(){
+  if(stRegBusy||!pendingStickerSrc)return;
   const name=$('#stName').value.trim(),owner=$('#stOwner').value.trim(),intro=$('#stOwnerIntro').value.trim();
   if(!name||!owner){toast('스티커 이름과 등록자 이름을 입력하세요');return}
+  stRegBusy=true;$('#stRegisterBtn').disabled=true;$('#stRegisterBtn').textContent='등록 중…';
+  try{await doRegisterMySticker(name,owner,intro)}
+  finally{stRegBusy=false;$('#stRegisterBtn').textContent='이 스티커 등록하기';
+    $('#stRegisterBtn').disabled=!pendingStickerSrc}
+}
+async function doRegisterMySticker(name,owner,intro){
   const src=await shrinkDataUrl(pendingStickerSrc,512);
   const insta=cleanInsta($('#stInsta').value)||myInstaId();
   const s={name,owner,insta,intro,src,public:$('#stPublic').checked,source:'upload'};
-  pendingStickerSrc=null;
+  pendingStickerSrc=null;$('#stPreview').classList.remove('on');
   if(serverOn){
     const r=await api('/api/stickers',{method:'POST',body:JSON.stringify(
       {name,owner,intro,instagram_id:insta,image_url:src,is_public:s.public,source:'upload',owner_key:ownerKeyFor(owner)})});
@@ -1123,6 +1315,10 @@ async function deleteMySticker(i){
 }
 
 /* ---- 갤러리 ---- */
+let galleryQuery='',gallerySort='likes',galleryShown=24,galleryMineOnly=false;
+function toggleGalleryMine(){galleryMineOnly=!galleryMineOnly;galleryShown=24;
+  const b=$('#galleryMineBtn');b.classList.toggle('on',galleryMineOnly);
+  b.setAttribute('aria-pressed',String(galleryMineOnly));renderGallery()}
 let gallery=[
  {title:'DDP 어울림광장 꾸미기',owner:'몽크',insta:'monk.photo',img:'assets/sample1.jpg',likes:128,liked:false},
  {title:'LED 장미정원 밤 꾸미기',owner:'팝콘',insta:'__bbor_',img:'assets/sample2.jpg',likes:96,liked:false},
@@ -1134,12 +1330,40 @@ function likedIds(){try{return new Set(JSON.parse(store.get('naesakku_liked_ids'
 function saveLiked(id,on){if(!id)return;const set=likedIds();on?set.add(id):set.delete(id);
   store.set('naesakku_liked_ids',JSON.stringify([...set]))}
 function hiddenIds(){try{return new Set(JSON.parse(store.get('naesakku_hidden_ids')||'[]'))}catch(_){return new Set()}}
-function reportGallery(i){const g=gallery[i];if(!g)return;
-  if(!confirm('이 사진을 신고하고 내 화면에서 숨길까요?'))return;
+function myGalleryIds(){try{return new Set(JSON.parse(store.get('naesakku_my_gallery')||'[]'))}catch(_){return new Set()}}
+function saveMyGalleryId(id){if(!id)return;const set=myGalleryIds();set.add(id);
+  store.set('naesakku_my_gallery',JSON.stringify([...set]))}
+async function reportGallery(i){const g=gallery[i];if(!g)return;
+  if(!confirm('이 사진을 신고하고 내 화면에서 숨길까요? 신고가 모이면 모두에게 숨겨져요.'))return;
   if(g.id){const set=hiddenIds();set.add(g.id);
-    store.set('naesakku_hidden_ids',JSON.stringify([...set]))}
+    store.set('naesakku_hidden_ids',JSON.stringify([...set]));
+    if(serverOn)await api('/api/gallery/'+g.id+'/report',{method:'POST',
+      body:JSON.stringify({visitor_key:visitorKey()})})}
   gallery.splice(i,1);closeModal('photoModal');renderGallery();
   toast('신고 접수했어요. 이 사진은 내 화면에서 숨겨져요')}
+let deleteIdx=null,galDeleteBusy=false;
+function deleteGallery(i){const g=gallery[i];if(!g||!g.id)return;
+  deleteIdx=i;$('#galDeletePassword').value='';
+  $('#galleryDeleteModal').classList.add('on');
+  setTimeout(()=>$('#galDeletePassword').focus(),50)}
+async function confirmDeleteGallery(){
+  if(galDeleteBusy||deleteIdx===null)return;
+  const g=gallery[deleteIdx];if(!g||!g.id)return;
+  const password=$('#galDeletePassword').value;
+  if(password.length<4){toast('삭제 비밀번호를 입력하세요');$('#galDeletePassword').focus();return}
+  galDeleteBusy=true;const btn=$('#galDeleteBtn');btn.disabled=true;btn.textContent='삭제 중…';
+  try{
+    if(serverOn){
+      const r=await api('/api/gallery/'+g.id,{method:'DELETE',
+        headers:{'x-owner-key':ownerKeyFor(g.owner)},
+        body:JSON.stringify({delete_password:password})});
+      if(r&&!r.data.ok){toast(r.data.message||'삭제에 실패했어요. 비밀번호를 확인해 주세요');return}
+    }
+    gallery.splice(deleteIdx,1);deleteIdx=null;
+    closeModal('galleryDeleteModal');closeModal('photoModal');
+    renderGallery();toast('갤러리 사진을 삭제했어요');
+  }finally{galDeleteBusy=false;btn.disabled=false;btn.textContent='삭제하기'}
+}
 function likeBtn(i){const g=gallery[i];return `<button class="like ${g.liked?'liked':''}" ${g.likeBusy?'disabled':''} onclick="toggleLike(${i})">♥ 좋아요 ${g.likes}</button> <button class="reportbtn" onclick="event.stopPropagation();reportGallery(${i})">신고</button>`}
 async function toggleLike(i){
   const g=gallery[i];if(!g||g.likeBusy)return;g.likeBusy=true;renderGallery();
@@ -1158,22 +1382,64 @@ function renderGallery(){
     $('#rank1').innerHTML='<p class="hint" style="text-align:center;color:#8a6d5f">아직 갤러리에 등록된 사진이 없어요. 첫 사진을 꾸며 등록해 보세요.</p>';
     $('#rank23').innerHTML='';$('#galleryGrid').innerHTML='';return;
   }
-  const order=gallery.map((g,i)=>[g,i]).sort((a,b)=>b[0].likes-a[0].likes);
-  const card=([g,i],rank)=>`<div class="rankcard">${beanCrown(rank)}<img src="${g.img}" alt="${esc(g.title)}" loading="lazy" decoding="async">
+  const order=gallery.map((g,i)=>[g,i]).sort((a,b)=>b[0].likes-a[0].likes||String(a[0].created||'').localeCompare(String(b[0].created||'')));
+  const card=([g,i],rank)=>`<div class="rankcard">${beanCrown(rank)}<img src="${g.thumb||g.img}" alt="${esc(g.title)}" loading="lazy" decoding="async">
     <div class="meta"><span class="ttl">${rank}위 · ${esc(g.title)}</span><span>등록자 ${authorBtn(g.owner,g.insta)}</span>${likeBtn(i)}</div></div>`;
-  $('#rank1').innerHTML=card(order[0],1);
-  $('#rank23').innerHTML=(order[1]?card(order[1],2):'')+(order[2]?card(order[2],3):'');
-  $('#galleryGrid').innerHTML=gallery.map((g,i)=>`
-    <div class="thumb" onclick="openPhoto(${i})"><img src="${g.img}" alt="${esc(g.title)}" loading="lazy" decoding="async">
+  /* 동점 처리: 같은 좋아요 수는 모두 같은 등수(공동 1등 등).
+     1등이 3명 이상이면 2·3등은 표시하지 않는다. */
+  const groups=[];
+  order.forEach(item=>{
+    const last=groups[groups.length-1];
+    if(last&&last.likes===item[0].likes)last.items.push(item);
+    else groups.push({likes:item[0].likes,items:[item]});
+  });
+  let seen=0;
+  groups.forEach(gr=>{gr.rank=seen+1;seen+=gr.items.length});
+  const firsts=groups[0];
+  $('#rank1').innerHTML=firsts.items.map(item=>card(item,1)).join('');
+  $('#rank1').style.display='grid';
+  $('#rank1').style.gap='16px';
+  $('#rank1').style.gridTemplateColumns=firsts.items.length>1?'1fr 1fr':'1fr';
+  if(firsts.items.length>=3){
+    $('#rank23').innerHTML='';
+  }else{
+    $('#rank23').innerHTML=groups.slice(1)
+      .filter(gr=>gr.rank<=3)
+      .flatMap(gr=>gr.items.map(item=>card(item,gr.rank))).join('');
+  }
+  const gq=galleryQuery.trim().toLowerCase();
+  const mine=myGalleryIds();
+  let grid=gallery.map((g,i)=>[g,i]).filter(([g])=>
+    (!galleryMineOnly||(g.id&&mine.has(g.id)))&&
+    (!gq||(g.title+' '+g.owner).toLowerCase().includes(gq)));
+  if(gallerySort==='likes')grid.sort((a,b)=>b[0].likes-a[0].likes||String(a[0].created||'').localeCompare(String(b[0].created||'')));
+  else if(gallerySort==='recent')grid.sort((a,b)=>String(b[0].created||'').localeCompare(String(a[0].created||'')));
+  else grid.sort((a,b)=>a[0].title.localeCompare(b[0].title,'ko'));
+  const shown=grid.slice(0,galleryShown);
+  $('#galleryGrid').innerHTML=shown.length?shown.map(([g,i])=>`
+    <div class="thumb" role="button" tabindex="0" onclick="openPhoto(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhoto(${i})}"><img src="${g.thumb||g.img}" alt="${esc(g.title)}" loading="lazy" decoding="async">
      <div class="meta"><span class="ttl">${esc(g.title)}</span><span>♥ ${g.likes}</span></div>
-     <div class="meta" style="padding-top:0;color:#8a6d5f">등록자 ${authorBtn(g.owner,g.insta)}</div></div>`).join('');
+     <div class="meta" style="padding-top:0;color:#8a6d5f">등록자 ${authorBtn(g.owner,g.insta)}</div></div>`).join('')
+    :'<p class="hint" style="color:#8a6d5f">'+(galleryMineOnly?'이 브라우저에서 등록한 내 사진이 아직 없어요.':'검색 결과가 없어요.')+'</p>';
+  const more=$('#galleryMore');if(more)more.hidden=grid.length<=galleryShown;
+  const gc=$('#galleryCount');
+  if(gc)gc.textContent=grid.length
+    ?('전체 '+grid.length+'개 중 '+shown.length+'개를 보여요'
+      +(grid.length>galleryShown?' · 더 보기를 누르면 이어서 볼 수 있어요':''))
+    :'';
 }
 let photoIdx=0;
-function openPhoto(i){photoIdx=i;const g=gallery[i];
-  $('#photoTitle').textContent=g.title;$('#photoBig').src=g.img;
+async function openPhoto(i){photoIdx=i;const g=gallery[i];
+  $('#photoTitle').textContent=g.title;$('#photoBig').src=g.orig||g.img;
+  if(!g.orig&&serverOn&&g.id){ /* 목록은 썸네일만 받고 원본은 크게보기 때 가져온다 */
+    const r=await api('/api/gallery/'+g.id);
+    if(r&&r.data.ok&&r.data.post){g.orig=r.data.post.image_url;
+      if(photoIdx===i)$('#photoBig').src=g.orig}
+  }
   $('#photoMeta').innerHTML='등록자 '+authorBtn(g.owner,g.insta);
   const b=$('#photoLike');b.textContent='♥ 좋아요 '+g.likes;b.className='like'+(g.liked?' liked':'');
   b.onclick=async()=>{await toggleLike(i);openPhoto(i)};
+  $('#photoDelete').hidden=!g.id;
   $('#photoModal').classList.add('on')}
 function registerGallery(){
   if(!photoCount()){toast('먼저 사진을 올려주세요');return}
@@ -1187,27 +1453,38 @@ async function confirmRegisterGallery(){
   if(galRegBusy)return;
   const owner=$('#galAuthor').value.trim();
   const title=$('#galTitle').value.trim()||'내가 꾸민 사진';
+  const password=$('#galPassword').value;
   if(!owner){toast('작성자 이름을 입력하세요');$('#galAuthor').focus();return}
+  if(password.length<4){toast('삭제 비밀번호를 4자 이상 입력하세요');$('#galPassword').focus();return}
   store.set('naesakku_last_title',title);store.set('naesakku_last_author',owner);
   galRegBusy=true;const btn=$('#galRegBtn');btn.disabled=true;btn.textContent='등록 중…';
-  try{await doRegisterGallery(title,owner)}finally{galRegBusy=false;btn.disabled=false;btn.textContent='등록하기'}
+  try{await doRegisterGallery(title,owner,password)}finally{galRegBusy=false;btn.disabled=false;btn.textContent='등록하기'}
 }
-async function doRegisterGallery(title,owner){
+async function doRegisterGallery(title,owner,password){
   const canvas=await renderCanvas(640);
   const img=canvas.toDataURL('image/jpeg',.82);
+  /* 목록용 작은 썸네일(320px)을 따로 만들어 목록 응답을 가볍게 한다 */
+  const thumbCanvas=await renderCanvas(320);
+  const thumb=thumbCanvas.toDataURL('image/jpeg',.75);
   const layout={bg:currentBg[0],layers:layers.map(l=>({type:l.type,name:l.name,stickerId:l.stickerId||null,
     x:Math.round(l.x),y:Math.round(l.y),w:l.w,rot:l.rot}))};
   if(serverOn){
     const stickerIds=[...new Set(layers.filter(l=>l.type==='sticker'&&l.stickerId).map(l=>l.stickerId))];
     const r=await api('/api/gallery',{method:'POST',body:JSON.stringify(
-      {title,author_name:owner,author_instagram_id:myInstaId(),image_url:img,layout,sticker_ids:stickerIds})});
+      {title,author_name:owner,author_instagram_id:myInstaId(),image_url:img,thumbnail_url:thumb,layout,sticker_ids:stickerIds,owner_key:ownerKeyFor(owner),delete_password:password})});
     if(r&&r.data.ok){
-      gallery.unshift({id:r.data.post.id,title,owner,insta:myInstaId(),img,likes:0,liked:false});
-      closeModal('galleryRegModal');renderGallery();go('gallery');toast('갤러리에 등록했어요');loadServerData(true);return;
+      saveMyGalleryId(r.data.post.id);
+      gallery.unshift({id:r.data.post.id,title,owner,insta:myInstaId(),img,thumb,orig:img,likes:0,liked:false,created:r.data.post.created_at||new Date().toISOString()});
+      $('#galPassword').value='';
+      closeModal('galleryRegModal');renderGallery();go('gallery');
+      toast(r.data.password_saved===false
+        ?'갤러리에 등록했어요 (삭제 비밀번호 저장은 DB 준비 후부터 돼요)'
+        :'갤러리에 등록했어요. 삭제할 때 비밀번호가 필요해요');
+      loadServerData(true);return;
     }
     if(r){toast(r.data.message||'갤러리 등록에 실패했어요');return}
   }
-  gallery.unshift({title,owner,insta:myInstaId(),img,likes:0,liked:false});
+  gallery.unshift({title,owner,insta:myInstaId(),img,thumb,orig:img,likes:0,liked:false});
   closeModal('galleryRegModal');renderGallery();go('gallery');toast('갤러리에 등록했어요');
 }
 
@@ -1225,7 +1502,7 @@ function bumpUse(name){const s=stickerRank.find(x=>x.name===name);if(s){s.uses++
 function renderStickerRank(){
   const sorted=[...stickerRank].sort((a,b)=>b.uses-a.uses),max=sorted[0]?sorted[0].uses:1;
   $('#stickerRank').innerHTML=sorted.slice(0,10).map((s,i)=>`
-   <div class="srow" role="button" tabindex="0" onclick="openComments('${esc(s.name).replace(/'/g,"\\'")}')">
+   <div class="srow" role="button" tabindex="0" onclick="openComments('${esc(s.name).replace(/'/g,"\\'")}',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
     ${s.src?`<img src="${s.src}" alt="${s.name}" loading="lazy" decoding="async">`:`<span class="emo">${s.emo}</span>`}
     <span class="info"><span class="nm">${i+1}위 · ${esc(s.name)}</span>
      <div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''} · 댓글 ${(s.commentCount??s.comments.length)}개</div>
@@ -1251,35 +1528,71 @@ function renderStickerRank(){
      <div class="bar"><i style="width:${Math.round(o.uses/omax*100)}%"></i></div></span>
     <span class="cnt">${o.uses}회</span></div>`).join('');
 }
-async function openComments(name){
+async function openComments(name,scroll){
   commentIdx=stickerRank.findIndex(s=>s.name===name);const s=stickerRank[commentIdx];
   if(serverOn&&s&&s.id){
     const r=await api('/api/stickers/'+s.id+'/comments');
-    if(r&&r.data.ok){s.comments=r.data.comments.map(c=>({by:c.author_name,text:c.body}));
+    if(r&&r.data.ok){s.comments=r.data.comments.map(c=>({id:c.id,by:c.author_name,
+        insta:c.author_instagram_id,text:c.body}));
       s.commentCount=s.comments.length}
   }
   $('#commentTitle').textContent='댓글 · '+s.name+' (등록자 '+s.owner+')';
-  $('#commentList').innerHTML=s.comments.length?s.comments.map(c=>`<div class="comment"><b>${esc(c.by)}</b> ${esc(c.text)}</div>`).join('')
+  const mine=myCommentIds();
+  $('#commentList').innerHTML=s.comments.length?s.comments.map((c,ci)=>`<div class="comment"><span class="cmeta">${c.id&&mine.has(c.id)?`<button class="reportbtn" onclick="deleteComment(${ci})">삭제</button>`:''}</span>${authorBtn(c.by,c.insta)} ${esc(c.text)}</div>`).join('')
     :'<p class="hint">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
+  if(scroll&&innerWidth<=900)$('#commentPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
+function myCommentIds(){try{return new Set(JSON.parse(store.get('naesakku_my_comments')||'[]'))}catch(_){return new Set()}}
+function saveMyCommentId(id){if(!id)return;const set=myCommentIds();set.add(id);
+  store.set('naesakku_my_comments',JSON.stringify([...set]))}
+let commentBusy=false;
 async function addComment(){
-  const by=$('#commentName').value.trim()||'익명',text=$('#commentText').value.trim();
+  if(commentBusy)return;
+  const by=$('#commentName').value.trim()||store.get('naesakku_last_author')||'익명',
+    text=$('#commentText').value.trim();
   if(!text){toast('댓글 내용을 입력하세요');return}
   const s=stickerRank[commentIdx];
+  commentBusy=true;$('#commentBtn').disabled=true;
+  try{
+    let newId=null;
+    if(serverOn&&s.id){
+      const r=await api('/api/stickers/'+s.id+'/comments',{method:'POST',
+        body:JSON.stringify({author_name:by,author_instagram_id:myInstaId(),body:text,
+          owner_key:ownerKeyFor(by)})});
+      if(r&&!r.data.ok){toast(r.data.message||'댓글 등록에 실패했어요');return}
+      if(r&&r.data.comment)newId=r.data.comment.id;
+    }
+    saveMyCommentId(newId);
+    s.comments.push({id:newId,by,insta:myInstaId(),text});
+    s.commentCount=s.comments.length;$('#commentText').value='';
+    openComments(s.name);renderStickerRank();toast('댓글을 등록했어요');
+  }finally{commentBusy=false;$('#commentBtn').disabled=false}
+}
+async function deleteComment(ci){
+  const s=stickerRank[commentIdx],c=s&&s.comments[ci];if(!c||!c.id)return;
+  if(!confirm('내 댓글을 삭제할까요?'))return;
   if(serverOn&&s.id){
-    const r=await api('/api/stickers/'+s.id+'/comments',{method:'POST',
-      body:JSON.stringify({author_name:by,body:text})});
-    if(r&&!r.data.ok){toast(r.data.message||'댓글 등록에 실패했어요');return}
+    const r=await api('/api/stickers/'+s.id+'/comments',{method:'DELETE',
+      headers:{'x-owner-key':ownerKeyFor(c.by)},
+      body:JSON.stringify({comment_id:c.id})});
+    if(r&&!r.data.ok){toast(r.data.message||'댓글 삭제에 실패했어요');return}
   }
-  s.comments.push({by,text});s.commentCount=s.comments.length;$('#commentText').value='';
-  openComments(s.name);renderStickerRank();toast('댓글을 등록했어요');
+  s.comments.splice(ci,1);s.commentCount=s.comments.length;
+  openComments(s.name);renderStickerRank();toast('댓글을 삭제했어요');
+}
+async function reportSticker(){
+  const s=stickerRank[commentIdx];if(!s||!s.id){toast('서버 스티커만 신고할 수 있어요');return}
+  if(!confirm(s.name+' 스티커를 신고할까요? 신고가 모이면 모두에게 숨겨져요.'))return;
+  if(serverOn)await api('/api/stickers/'+s.id+'/report',{method:'POST',
+    body:JSON.stringify({visitor_key:visitorKey()})});
+  toast('스티커 신고를 접수했어요');
 }
 
 /* ---- 매뉴얼 팝업 ---- */
 const manualSteps=[
  ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
- ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮길 수 있고(끌어 옮기면 슬라이더도 따라와요), 크기·회전·사진 안쪽 확대·앞뒤 순서도 바꿔요. 배경을 고르면 JPG·갤러리 결과에도 그대로 반영되고, 실수하면 빠른 도구 바의 실행취소로 되돌릴 수 있어요. 갤러리 등록 때는 제목과 작성자 이름을 입력해요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
- ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 1~3위에는 검은콩 왕관이 붙어요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮길 수 있고(끌어 옮기면 슬라이더도 따라와요), 모바일에서는 두 손가락으로 벌리거나 오므려 크기를 바꾸고 두 손가락을 돌려 회전할 수도 있어요. 스티커 서랍에서는 이름·등록자로 검색하고 인기순·최신순·이름순으로 정렬할 수 있어요. 배경을 고르면 JPG·갤러리 결과에도 그대로 반영되고, 실수하면 빠른 도구 바의 실행취소로 되돌릴 수 있어요. 갤러리 등록 때는 제목과 작성자 이름을 입력해요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 동점이면 모두 같은 등수이고 1등이 3명 이상이면 2·3등은 표시하지 않아요. 1~3위에는 검은콩 왕관이 붙어요.'],
  ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
  ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
 function openManual(){
@@ -1290,14 +1603,24 @@ function openManual(){
 }
 
 /* ---- 서버 데이터 불러오기 (설정 전에는 샘플 데이터 유지) ---- */
+function serverBanner(msg,retry){
+  const b=$('#serverBanner');
+  if(!msg){b.classList.remove('on');b.innerHTML='';return}
+  b.innerHTML='<span>'+esc(msg)+'</span>'+(retry?'<button class="small" onclick="loadServerData()">다시 시도</button>':'');
+  b.classList.add('on');
+}
 async function loadServerData(keepGallery){
+  serverBanner('스티커·갤러리를 불러오는 중이에요…');
   const bust='?_='+Date.now(); /* CDN 캐시 때문에 새 스티커가 안 보이는 것 방지 */
   const [st,gal,rank]=await Promise.all([
     api('/api/stickers'+bust),api('/api/gallery?visitor_key='+encodeURIComponent(visitorKey())),api('/api/stickers/rank'+bust)]);
-  if(!st||!st.data.ok||!st.data.stickers.length)return;
-  serverOn=true;
+  if(!st||!st.data.ok||!st.data.stickers.length){
+    serverBanner('서버 데이터를 불러오지 못해 샘플 화면으로 보여요. 꾸미기와 JPG 저장은 그대로 쓸 수 있어요.',true);
+    return}
+  serverOn=true;serverBanner('');
   const serverPalette=st.data.stickers.map(s=>({kind:'img',id:s.id,src:s.image_url,
-    name:s.name,owner:s.owner,insta:s.owner_instagram_id,source:s.source}));
+    name:s.name,owner:s.owner,insta:s.owner_instagram_id,source:s.source,
+    uses:s.use_count||0,created:s.created_at||''}));
   /* 방금 등록한 스티커(localRegistered)는 서버 목록이 늦게 도착해도 맨 앞에 유지 */
   paletteItems=dedupeStickers(
     [...localRegistered.map(paletteItemOf),...serverPalette]);
@@ -1317,7 +1640,9 @@ async function loadServerData(keepGallery){
   if(gal&&gal.data.ok&&!keepGallery){
     const liked=likedIds(),hidden=hiddenIds();
     gallery=gal.data.posts.filter(g=>!hidden.has(g.id)).map(g=>({id:g.id,title:g.title,owner:g.author_name,
-      insta:g.author_instagram_id,img:g.image_url,likes:g.like_count,
+      insta:g.author_instagram_id,img:g.thumbnail_url||g.image_url,
+      thumb:g.thumbnail_url||null,orig:g.image_url||null,
+      likes:g.like_count,created:g.created_at,
       liked:g.liked_by_me!==undefined?!!g.liked_by_me:liked.has(g.id)}));
     gallery.forEach(g=>saveLiked(g.id,g.liked));
     renderGallery();
@@ -1348,8 +1673,10 @@ async function loadServerData(keepGallery){
 renderPalette();renderMyStickers();renderGallery();renderStickerRank();openComments('미니미 레드 1');makeTypo(true);
 render();
 syncMyInsta();
-if(!myInstaId()&&!store.get('naesakku_insta_asked'))
-  $('#firstInstaModal').classList.add('on');
+const lastAuthor=store.get('naesakku_last_author');
+if(lastAuthor){$('#commentName').value=lastAuthor;
+  if(!$('#typoOwner').value)$('#typoOwner').value=lastAuthor;
+  if(!$('#stOwner').value)$('#stOwner').value=lastAuthor}
 loadServerData();
 </script>
 </body>
