@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
     const ownerRank = [...owners.values()]
       .sort((a, b) => b.uses - a.uses || b.count - a.count);
     return sendJson(res, 200, { ok: true, configured: true,
-      sticker_rank: stickers.slice(0, 50), owner_rank: ownerRank },
+      sticker_rank: stickers.slice(0, 10), owner_rank: ownerRank },
       'public, s-maxage=15, stale-while-revalidate=120');
   } catch (e) {
     console.error('rank handler error:', e && e.message);
