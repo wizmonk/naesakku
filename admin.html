@@ -317,16 +317,16 @@ function addBulk(files){
   $('#bulkMsg').textContent=bulkFiles.length?bulkFiles.length+'장 준비됐어요.':'';
 }
 function removeBulk(i){bulkFiles.splice(i,1);addBulk([])}
-function shrinkImage(file){
+function shrinkImage(file,maxSize,type){
   return new Promise((resolve,reject)=>{
     const img=new Image();
-    img.onload=()=>{const scale=Math.min(1,512/Math.max(img.width,img.height));
+    img.onload=()=>{const scale=Math.min(1,(maxSize||512)/Math.max(img.width,img.height));
       const c=document.createElement('canvas');
       c.width=Math.max(1,Math.round(img.width*scale));
       c.height=Math.max(1,Math.round(img.height*scale));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      resolve(c.toDataURL('image/png'))};
-    img.onerror=reject;img.src=URL.createObjectURL(file);
+      resolve(c.toDataURL(type||'image/png',.85))};
+    img.onerror=reject;img.src=typeof file==='string'?file:URL.createObjectURL(file);
   });
 }
 async function doBulk(){
@@ -340,7 +340,8 @@ async function doBulk(){
     const chunk=bulkFiles.slice(i,i+10),items=[];
     for(let j=0;j<chunk.length;j++){
       try{items.push({name:((prefix?prefix+' ':'')+(names[i+j]||'스티커')).slice(0,60),
-        image_url:await shrinkImage(chunk[j])})}
+        image_url:await shrinkImage(chunk[j]),
+        thumbnail_url:await shrinkImage(chunk[j],192)})}
       catch(_){failed++}
     }
     if(items.length){
@@ -393,7 +394,41 @@ async function viewErrors(){
              :`<button class="small" onclick="resolveLog('${l.id}')">확인 완료</button>`}</td></tr>`).join('')+'</table>'
          :'<p class="hint">기록된 오류가 없어요.</p>')
        :'<p>'+esc((logs.data&&logs.data.message)||'오류 로그를 불러오지 못했어요.')+'</p>'}
-     <button class="small danger" style="margin-top:10px" onclick="clearLogs()">로그 전체 비우기</button></div>`;
+     <button class="small danger" style="margin-top:10px" onclick="clearLogs()">로그 전체 비우기</button></div>
+   <div class="card"><h3>옛 데이터 썸네일 소급</h3>
+     <p class="hint">썸네일이 없는 옛 스티커·갤러리 글(타이포 등)의 작은 썸네일을
+       이 브라우저에서 만들어 채워요. 목록 응답이 가벼워져요.
+       먼저 supabase/thumbnails.sql 실행이 필요해요.</p>
+     <div class="row"><button class="primary" id="backfillBtn" onclick="doBackfill()">썸네일 소급 시작</button>
+     <span class="hint" id="backfillMsg"></span></div>
+     <progress id="backfillProg" value="0" max="100" hidden></progress></div>`;
+}
+async function doBackfill(){
+  const btn=$('#backfillBtn'),msg=$('#backfillMsg'),prog=$('#backfillProg');
+  btn.disabled=true;prog.hidden=false;let done=0,failed=0;
+  for(const type of ['stickers','gallery']){
+    for(let guard=0;guard<200;guard++){
+      const r=await api('thumbnail-backfill&type='+type);
+      if(!r.data||!r.data.ok){msg.textContent=(r.data&&r.data.message)||'소급 목록을 불러오지 못했어요.';btn.disabled=false;return}
+      const items=r.data.items||[];
+      if(!items.length)break;
+      for(const it of items){
+        try{
+          const thumb=await shrinkImage(it.image_url,type==='gallery'?320:192,
+            type==='gallery'?'image/jpeg':'image/png');
+          const s=await api('set-thumbnail',{method:'POST',
+            body:{type,id:it.id,thumbnail_url:thumb}});
+          if(s.data&&s.data.ok)done++;else failed++;
+        }catch(_){failed++}
+        msg.textContent=done+'건 채움'+(failed?', 실패 '+failed+'건':'')+
+          ' · 남은 '+Math.max(0,(r.data.remaining||0)-done)+'건';
+      }
+      prog.value=Math.min(100,prog.value+10);
+    }
+  }
+  prog.value=100;btn.disabled=false;
+  msg.textContent='완료: '+done+'건 썸네일을 채웠어요'+(failed?', 실패 '+failed+'건':'');
+  toast('썸네일 소급 완료: '+done+'건');
 }
 async function resolveLog(id){
   const r=await api('error-logs',{method:'POST',body:{id,resolved:true}});
