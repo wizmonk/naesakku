@@ -117,7 +117,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_deleted integer;
+declare v_deleted integer; v_like_count integer;
 begin
   if not exists (select 1 from public.gallery_posts where id = p_post_id) then
     return;
@@ -125,22 +125,26 @@ begin
   delete from public.gallery_likes
    where post_id = p_post_id and visitor_key = p_visitor_key;
   get diagnostics v_deleted = row_count;
+  -- 주의: 반환 변수 like_count와 컬럼명이 같아, 컬럼은 반드시 테이블명으로
+  -- 한정하고 결과는 v_like_count에 받아야 한다. 한정하지 않으면
+  -- "column reference like_count is ambiguous" 오류로 좋아요가 실패한다.
   if v_deleted > 0 then
     update public.gallery_posts
-       set like_count = greatest(like_count - 1, 0)
+       set like_count = greatest(gallery_posts.like_count - 1, 0)
      where id = p_post_id
-    returning gallery_posts.like_count into like_count;
+    returning gallery_posts.like_count into v_like_count;
     liked := false;
   else
     insert into public.gallery_likes (post_id, visitor_key)
     values (p_post_id, p_visitor_key)
     on conflict (post_id, visitor_key) do nothing;
     update public.gallery_posts
-       set like_count = like_count + 1
+       set like_count = gallery_posts.like_count + 1
      where id = p_post_id
-    returning gallery_posts.like_count into like_count;
+    returning gallery_posts.like_count into v_like_count;
     liked := true;
   end if;
+  like_count := v_like_count;
   return next;
 end;
 $$;
