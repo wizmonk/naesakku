@@ -35,9 +35,15 @@ async function handleGet(req, res, db) {
   }
   const limitRaw = Number.parseInt(query.limit, 10);
   const limit = Number.isFinite(limitRaw) && limitRaw >= 1 ? Math.min(limitRaw, 300) : 200;
-  const { response, data } = await supabaseRequest(db,
-    'stickers?is_public=eq.true&select=' + encodeURIComponent(STICKER_SELECT) +
+  let { response, data } = await supabaseRequest(db,
+    'stickers?is_public=eq.true&is_hidden=eq.false&select=' +
+    encodeURIComponent(STICKER_SELECT) +
     '&order=is_initial.desc,created_at.asc&limit=' + limit, { method: 'GET' });
+  if (!response.ok) { // 마이그레이션 전 DB 폴백
+    ({ response, data } = await supabaseRequest(db,
+      'stickers?is_public=eq.true&select=' + encodeURIComponent(STICKER_SELECT) +
+      '&order=is_initial.desc,created_at.asc&limit=' + limit, { method: 'GET' }));
+  }
   if (!response.ok || !Array.isArray(data)) return upstreamError(res, 'GET stickers', response.status);
   return sendJson(res, 200, { ok: true, configured: true, stickers: data.map(publicSticker) },
     'public, s-maxage=15, stale-while-revalidate=120');

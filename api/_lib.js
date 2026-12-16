@@ -94,6 +94,20 @@ function ownerKeyFrom(req, body) {
   const s = String(v).trim();
   return /^[A-Za-z0-9_-]{16,128}$/.test(s) ? s : null;
 }
+// 갤러리 삭제 비밀번호: scrypt + 무작위 소금으로 해시해 저장한다.
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return 'scrypt:' + salt + ':' + hash;
+}
+function verifyPassword(password, stored) {
+  if (!password || !stored) return false;
+  const parts = String(stored).split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const hash = crypto.scryptSync(String(password), parts[1], 32);
+  const expected = Buffer.from(parts[2], 'hex');
+  return hash.length === expected.length && crypto.timingSafeEqual(hash, expected);
+}
 function keyMatches(ownerKey, storedHash) {
   if (!ownerKey || !storedHash) return false;
   const a = Buffer.from(hashOwnerKey(ownerKey));
@@ -178,9 +192,36 @@ const STICKER_SELECT =
   'id,name,image_url,is_public,use_count,is_initial,source,typo_text,created_at,' +
   'registrant_id,registrants(name,intro,instagram_id)';
 
+// 신고 접수: content_reports에 방문자당 1회 기록하고, 신고가 3건 모이면
+// 대상(gallery_posts/stickers/sticker_comments)을 is_hidden으로 숨긴다.
+// 마이그레이션 전(테이블 없음)이면 stored:false로 응답해 화면 숨김만 동작한다.
+async function handleReport(db, res, targetType, targetId, table, visitorKey) {
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(String(visitorKey || ''))) {
+    return sendJson(res, 400, { ok: false, error: 'invalid_visitor_key' });
+  }
+  const ins = await supabaseRequest(db, 'content_reports', {
+    method: 'POST', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ target_type: targetType, target_id: targetId,
+      visitor_key: visitorKey }),
+  });
+  if (!ins.response.ok && ins.response.status !== 409) {
+    return sendJson(res, 200, { ok: true, configured: true, reported: true, stored: false });
+  }
+  const cnt = await supabaseRequest(db,
+    'content_reports?select=id&target_type=eq.' + targetType +
+    '&target_id=eq.' + targetId, { method: 'GET' });
+  const count = cnt.response.ok && Array.isArray(cnt.data) ? cnt.data.length : 1;
+  await supabaseRequest(db, table + '?id=eq.' + targetId, {
+    method: 'PATCH',
+    body: JSON.stringify({ report_count: count, is_hidden: count >= 3 }),
+  });
+  return sendJson(res, 200, { ok: true, configured: true, reported: true,
+    stored: true, report_count: count, hidden: count >= 3 });
+}
+
 module.exports = {
   env, supabaseConfig, sendJson, supabaseRequest, supabaseErrorInfo,
   upstreamError, notConfigured, rateLimited, parseBody,
-  hashOwnerKey, ownerKeyFrom, keyMatches, cleanText, cleanInstaId, isUuid, validImage,
-  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT,
+  hashOwnerKey, ownerKeyFrom, keyMatches, hashPassword, verifyPassword, cleanText, cleanInstaId, isUuid, validImage,
+  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT, handleReport,
 };
