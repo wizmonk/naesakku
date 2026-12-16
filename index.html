@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내사꾸 — 내 사진 꾸미기</title>
+<script src="assets/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:#fff7f0;color:#33261f;text-align:left}
+a{color:#d94f70}button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:50;background:rgba(255,250,244,.96);border-bottom:2px solid #ffd9c7;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:900;letter-spacing:-1px}.logo span{color:#e75480}
+.logo small{display:block;font-size:11px;font-weight:700;color:#8a6d5f;letter-spacing:2px}
+nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+nav button,.tabbtn{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:8px 16px;font-weight:800;white-space:nowrap}
+nav button.on,.tabbtn.on{background:#e75480;color:#fff;border-color:#e75480}
+main{max-width:1180px;margin:0 auto;padding:18px}
+.view{display:none}.view.on{display:block}
+/* 소개 */
+.hero{position:relative;border-radius:24px;overflow:hidden;border:3px solid #ffd9c7;background:#fff2e4}
+.hero img.bg{width:100%;display:block}
+.hero .copy{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:min(560px,86%);text-align:center}
+.hero h1{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:-3px;color:#3a2430;text-shadow:0 2px 0 #fff}
+.hero h1 span{color:#e75480}
+.hero p{margin:6px 0 14px;font-size:clamp(14px,2.4vw,20px);font-weight:700;color:#6b4a3a}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:900;background:#e75480;color:#fff;box-shadow:0 4px 0 #b93a5e;white-space:nowrap}
+.btn.sub{background:#fff;color:#b93a5e;box-shadow:0 4px 0 #ffc9d6;border:2px solid #ffc9d6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.card{background:#fff;border:2px solid #ffe0d1;border-radius:18px;padding:16px}
+.card h3{margin:4px 0 8px;font-size:18px}.card p{margin:0;color:#6b5548;line-height:1.55;font-size:14px}
+.card .ico{font-size:30px}
+/* 꾸미기 */
+.editor{display:grid;grid-template-columns:230px 1fr 260px;gap:16px;align-items:start}
+.panel{background:#fff;border:2px solid #ffe0d1;border-radius:18px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:16px}
+.panel .hint{font-size:12px;color:#8a6d5f;line-height:1.5}
+.stagewrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+#stage{position:relative;width:min(520px,100%);aspect-ratio:4/5;border-radius:18px;overflow:hidden;border:3px solid #e8c9b8;background:linear-gradient(160deg,#ffe9f2,#fff6e8 55%,#e3f2ff);touch-action:none;user-select:none}
+.layer{position:absolute;cursor:grab;touch-action:none}
+.layer.sel{outline:3px dashed #e75480;outline-offset:2px}
+.layer.dragging{cursor:grabbing;outline:3px dashed #e75480;outline-offset:3px}
+.layer.photo{border:6px solid #fff;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.22);overflow:hidden;background:#ddd}
+.layer.photo img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.layer.sticker img{width:100%;display:block;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.layer.emoji{line-height:1;text-shadow:0 3px 0 rgba(255,255,255,.9)}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:360px;overflow:auto;padding-right:4px}
+.palette button{background:#fff7f0;border:2px solid #ffe0d1;border-radius:12px;padding:6px;font-size:24px;min-height:52px}
+.palette button img{width:100%;height:44px;object-fit:contain;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.small{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;white-space:nowrap}
+.small:hover{background:#ffeef3}
+label.sl{display:block;font-size:13px;font-weight:800;margin:12px 0 4px}
+label.sl output{float:right;color:#e75480}
+input[type=range]{width:100%;accent-color:#e75480}
+input[type=text],textarea,select{width:100%;border:2px solid #ffd9c7;border-radius:10px;padding:9px;font:inherit;background:#fff}
+.mysticker{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:2px solid #ffe0d1;border-radius:12px;padding:8px;margin:6px 0;background:#fffaf5}
+.mysticker img{width:38px;height:38px;object-fit:contain}
+.mysticker .nm{flex:1 1 130px;min-width:0;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.author-link{border:0;background:none;padding:0;font:inherit;font-weight:800;color:#b93a5e;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.insta-qr{width:196px;height:196px;margin:14px auto;background:#fff;border:2px solid #ffe0d1;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#8a6d5f;font-size:13px;text-align:center;padding:10px}
+.insta-qr img,.insta-qr canvas{width:176px!important;height:176px!important}
+.insta-url{display:block;text-align:center;font-weight:900;overflow-wrap:anywhere}
+.mysticker .who{font-size:11px;color:#8a6d5f;font-weight:600}
+.badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;background:#e6f4ea;color:#237a3c}
+.badge.priv{background:#f1e8e4;color:#8a6d5f}
+.typo-preview{border:2px dashed #ffc9d6;border-radius:14px;padding:10px;margin:10px 0;background:repeating-conic-gradient(#fff5f8 0% 25%,#ffffff 0% 50%) 0 0/22px 22px;text-align:center}
+.typo-preview img{max-width:100%;max-height:150px;display:block;margin:0 auto}
+.typo-style{font-size:12px;font-weight:800;color:#b93a5e;margin-top:6px}
+/* 갤러리 탭 */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.gtab{display:none}.gtab.on{display:block}
+.rank1{position:relative;max-width:640px;margin:0 auto}
+.rank23{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:640px;margin:16px auto 0}
+.rankcard{position:relative;background:#fff;border:3px solid #ffd9c7;border-radius:20px;overflow:hidden}
+.rankcard>img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover}
+.rankcard .meta{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.rankcard .ttl{font-weight:900;flex:1;min-width:120px}
+.like{border:2px solid #ffc9d6;background:#fff;border-radius:999px;padding:6px 14px;font-weight:900;color:#d94f70;white-space:nowrap}
+.like.liked{background:#e75480;color:#fff}
+.bean{position:absolute;top:10px;left:10px;width:74px;height:74px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+.rank23 .bean{width:56px;height:56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.thumb{background:#fff;border:2px solid #ffe0d1;border-radius:16px;overflow:hidden;cursor:pointer}
+.thumb img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.thumb .meta{display:flex;gap:6px;align-items:center;padding:8px 10px;font-size:13px}
+.thumb .ttl{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 스티커 순위 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.srow{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #ffe0d1;border-radius:16px;padding:10px 12px;margin:10px 0;cursor:pointer;text-align:left;width:100%}
+.srow img,.srow .emo{width:54px;height:54px;object-fit:contain;font-size:42px;text-align:center;line-height:54px;flex:none}
+.srow .info{flex:1;min-width:0}
+.srow .nm{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .who{font-size:12px;color:#8a6d5f}
+.bar{height:10px;background:#ffe9f2;border-radius:999px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb3c8,#e75480);border-radius:999px}
+.srow .cnt{font-weight:900;color:#d94f70;white-space:nowrap}
+.avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(140deg,#ffd9c7,#ffb3c8);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.comment{border-top:1px dashed #ffd9c7;padding:8px 0;font-size:14px;line-height:1.5}
+.comment b{color:#b93a5e}
+footer{border-top:2px solid #ffd9c7;margin-top:28px;padding:18px;text-align:center;color:#8a6d5f;font-size:14px}
+footer a{font-weight:900;cursor:pointer;text-decoration:underline}
+/* 팝업 */
+.modal{display:none;position:fixed;inset:0;background:rgba(40,20,25,.62);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.sheet{background:#fff;border-radius:20px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px;position:relative}
+.sheet h2{margin:0 40px 12px 0}
+.x{position:absolute;top:12px;right:12px;border:0;background:#ffeef3;color:#b93a5e;width:36px;height:36px;border-radius:50%;font-weight:900;font-size:16px}
+.sheet img.big{width:100%;border-radius:14px;display:block}
+.manualstep{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin:14px 0}
+.manualstep img{width:100%;border:2px solid #ffe0d1;border-radius:12px}
+.manualstep p{margin:0;line-height:1.6;color:#5c463a;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#33261f;color:#fff;padding:12px 22px;border-radius:999px;font-weight:800;z-index:200;transition:.3s;max-width:92vw;text-align:center}
+#toast.on{transform:translateX(-50%)}
+@media(max-width:900px){.editor{grid-template-columns:1fr}.two{grid-template-columns:1fr}.manualstep{grid-template-columns:1fr}.hero .copy{top:2%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">내사<span>꾸</span><small>내 사진 꾸미기</small></div>
+  <nav>
+    <button data-view="intro" class="on">소개</button>
+    <button data-view="editor">꾸미기</button>
+    <button data-view="gallery">갤러리</button>
+  </nav>
+</header>
+<main>
+<!-- 소개 -->
+<section id="view-intro" class="view on">
+  <div class="hero">
+    <img class="bg" src="assets/intro-cartoon.webp" alt="카툰 스타일 내사꾸 소개 이미지">
+    <div class="copy">
+      <h1>내사<span>꾸</span></h1>
+      <p>내 사진 1~4장, 스티커 팡팡 붙여서<br>세상에 하나뿐인 사진으로 꾸며요</p>
+      <div class="cta">
+        <button class="btn" onclick="go('editor')">지금 꾸미기</button>
+        <button class="btn sub" onclick="go('gallery')">갤러리 구경하기</button>
+      </div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="ico">🖼️</div><h3>사진 1~4장 프레임</h3><p>사진을 올리고 프레임을 이동·회전·크기 조정하고, 사진 안쪽 확대·축소와 앞뒤 순서까지 바꿀 수 있어요.</p></div>
+    <div class="card"><div class="ico">✨</div><h3>스티커 여러 개</h3><p>스티커를 여러 개 붙여 확대·축소·회전·이동할 수 있어요. 내 스티커를 직접 등록하고 공개·비공개를 고를 수 있어요. 문구만 입력하면 랜덤 타이포 스티커도 만들 수 있어요.</p></div>
+    <div class="card"><div class="ico">🏆</div><h3>갤러리와 검은콩 왕관</h3><p>완성한 사진을 갤러리에 등록하거나 JPG로 내려받아요. 좋아요 순위 1~3위에는 검은콩 왕관이 붙어요.</p></div>
+    <div class="card"><div class="ico">💬</div><h3>스티커 인기순위·댓글</h3><p>많이 쓰인 스티커와 인기 등록자를 순위로 보고, 스티커마다 댓글을 남길 수 있어요.</p></div>
+  </div>
+  <div class="panel" style="max-width:640px;margin:0 auto">
+    <h3>내 인스타 아이디</h3>
+    <p class="hint">처음에 한 번 입력해 두면 스티커 등록자와 갤러리 작성자 정보에 연결돼요. 작성자 정보를 누르면 인스타 링크 QR 팝업이 열려요.</p>
+    <div class="row" style="align-items:center">
+      <span style="font-weight:900">@</span>
+      <input type="text" id="myInsta" placeholder="인스타 아이디" style="flex:1;min-width:160px">
+      <button class="small" onclick="saveMyInsta()">저장</button>
+    </div>
+    <div id="myInstaState" class="hint"></div>
+  </div>
+</section>
+
+<!-- 꾸미기 -->
+<section id="view-editor" class="view">
+  <h2 style="margin:4px 0 14px">사진 꾸미기</h2>
+  <div class="editor">
+    <div class="panel">
+      <h3>사진</h3>
+      <div class="row">
+        <button class="small" onclick="document.getElementById('photoFile').click()">내 사진 올리기</button>
+        <button class="small" onclick="addSample()">샘플 사진 추가</button>
+      </div>
+      <input type="file" id="photoFile" accept="image/*" multiple hidden>
+      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 캔버스에서 프레임을 끌어 옮기고, 오른쪽 조정에서 크기·회전·순서를 바꿔요.</p>
+      <h3 style="margin-top:16px">배경</h3>
+      <div class="row" id="bgRow"></div>
+      <h3 style="margin-top:16px">스티커 붙이기</h3>
+      <div class="row"><button class="small" onclick="addRandomSticker()">🎲 랜덤 스티커 추가</button></div>
+      <div class="palette" id="palette"></div>
+      <p class="hint">초기 스티커는 My.M 미니미 70종(등록자 gyeji)이에요. 스티커를 누르면 캔버스에 붙고, 여러 개 붙일 수 있어요. 붙인 스티커는 My.M 미니미처럼 직접 끌어 옮기고 크기·회전·위치 슬라이더로 조정해요.</p>
+    </div>
+
+    <div class="stagewrap">
+      <div id="stage"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn" onclick="downloadJpg()">JPG 다운로드</button>
+        <button class="btn sub" onclick="registerGallery()">갤러리에 등록</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3>선택한 것 조정</h3>
+        <div id="selName" class="hint">캔버스에서 사진 프레임이나 스티커를 눌러 선택하세요.</div>
+        <label class="sl">크기 <output id="oSize"></output></label>
+        <input type="range" id="rSize" min="10" max="100" value="50">
+        <label class="sl">회전 <output id="oRot"></output></label>
+        <input type="range" id="rRot" min="-45" max="45" value="0">
+        <label class="sl">가로 위치 <output id="oX"></output></label>
+        <input type="range" id="rX" min="0" max="90" value="50">
+        <label class="sl">세로 위치 <output id="oY"></output></label>
+        <input type="range" id="rY" min="0" max="90" value="50">
+        <label class="sl" id="zoomLabel">사진 안쪽 확대 <output id="oZoom"></output></label>
+        <input type="range" id="rZoom" min="100" max="260" value="100">
+        <div class="row">
+          <button class="small" onclick="moveOrder(1)">앞으로</button>
+          <button class="small" onclick="moveOrder(-1)">뒤로</button>
+          <button class="small" onclick="duplicateSel()">복제</button>
+          <button class="small" onclick="deleteSel()">삭제</button>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h3>간단 스티커 생성기</h3>
+        <label class="sl">스티커 문구</label>
+        <input type="text" id="typoText" value="내사꾸 최고!" maxlength="24" placeholder="예: 오늘도 반짝!">
+        <div class="typo-preview">
+          <img id="typoPreview" alt="랜덤 타이포 스티커 미리보기">
+          <div class="typo-style" id="typoStyle"></div>
+        </div>
+        <div class="row">
+          <button class="small" onclick="makeTypo()">🎲 랜덤 타이포 만들기</button>
+          <button class="small" onclick="attachTypo()">캔버스에 붙이기</button>
+        </div>
+        <div class="row">
+          <button class="small" onclick="saveTypo()">PNG 저장</button>
+          <button class="small" onclick="registerTypo()">스티커로 등록</button>
+          <label style="font-size:13px;font-weight:800"><input type="checkbox" id="typoPublic" checked> 공개</label>
+        </div>
+        <label class="sl">등록자 이름</label>
+        <input type="text" id="typoOwner" placeholder="예: 몽크">
+        <label class="sl">등록자 인스타 아이디</label>
+        <input type="text" id="typoInsta" placeholder="예: monk.photo">
+        <p class="hint">문구를 입력하고 만들기를 누르면 글꼴·색·배치가 랜덤인 타이포 스티커가 생겨요. 마음에 들 때까지 다시 만들 수 있고, 투명 배경 PNG로 저장하거나 스티커로 등록해 팔레트와 인기순위에 올릴 수 있어요.</p>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h3>내 스티커 등록</h3>
+        <label class="sl">스티커 이름</label>
+        <input type="text" id="stName" placeholder="예: 검은콩 하트">
+        <label class="sl">등록자 이름</label>
+        <input type="text" id="stOwner" placeholder="예: 몽크">
+        <label class="sl">등록자 소개 (선택)</label>
+        <input type="text" id="stOwnerIntro" placeholder="예: 사진 꾸미기 좋아해요">
+        <label class="sl">등록자 인스타 아이디</label>
+        <input type="text" id="stInsta" placeholder="예: monk.photo">
+        <div class="row">
+          <button class="small" onclick="document.getElementById('stFile').click()">스티커 이미지 고르기</button>
+          <label style="font-size:13px;font-weight:800"><input type="checkbox" id="stPublic" checked> 공개</label>
+        </div>
+        <input type="file" id="stFile" accept="image/*" hidden>
+        <p class="hint">공개하면 다른 사람도 쓸 수 있고 사용횟수가 쌓여 인기순위에 올라요. 비공개는 나만 써요. 등록자 이름으로 등록자 인기순위에도 집계돼요.</p>
+        <div id="myStickers"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 갤러리 -->
+<section id="view-gallery" class="view">
+  <h2 style="margin:4px 0 8px">갤러리</h2>
+  <div class="tabs">
+    <button class="tabbtn on" data-gtab="rank">탭1 · 순위</button>
+    <button class="tabbtn" data-gtab="grid">탭2 · 갤러리</button>
+    <button class="tabbtn" data-gtab="sticker">탭3 · 스티커 순위</button>
+  </div>
+
+  <div id="gtab-rank" class="gtab on">
+    <div class="rank1" id="rank1"></div>
+    <div class="rank23" id="rank23"></div>
+    <p class="hint" style="text-align:center;color:#8a6d5f">좋아요 순위 1~3위에는 검은콩 왕관이 붙어요. 1위는 크게, 2·3위는 절반 크기로 나란히 보여요.</p>
+  </div>
+
+  <div id="gtab-grid" class="gtab">
+    <div class="grid" id="galleryGrid"></div>
+  </div>
+
+  <div id="gtab-sticker" class="gtab">
+    <div class="two">
+      <div>
+        <h3 style="margin:0 0 4px">스티커 인기순위</h3>
+        <p class="hint" style="color:#8a6d5f;font-size:13px;margin:0">사용횟수 순이에요. 스티커를 누르면 댓글을 볼 수 있어요.</p>
+        <div id="stickerRank"></div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 4px">등록자 인기순위</h3>
+        <p class="hint" style="color:#8a6d5f;font-size:13px;margin:0">등록한 공개 스티커의 총 사용횟수 순이에요. 초기 스티커 70종 등록자는 gyeji예요.</p>
+        <div id="ownerRank"></div>
+        <div class="panel" id="commentPanel" style="margin-top:14px">
+          <h3 id="commentTitle">스티커 댓글</h3>
+          <div id="commentList"><p class="hint">왼쪽 순위에서 스티커를 눌러 댓글을 확인하세요.</p></div>
+          <label class="sl">댓글 쓰기</label>
+          <input type="text" id="commentName" placeholder="이름">
+          <div style="height:8px"></div>
+          <textarea id="commentText" rows="2" placeholder="이 스티커 어때요?"></textarea>
+          <div class="row"><button class="small" onclick="addComment()">댓글 등록</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  내사꾸 · 내 사진 꾸미기 &nbsp;|&nbsp; <a onclick="openManual()">화면 캡처 매뉴얼</a>
+</footer>
+
+<div class="modal" id="photoModal">
+  <div class="sheet">
+    <button class="x" onclick="closeModal('photoModal')">✕</button>
+    <h2 id="photoTitle"></h2>
+    <img class="big" id="photoBig" alt="갤러리 사진 크게보기">
+    <div class="row" style="align-items:center;margin-top:12px">
+      <span id="photoMeta" style="flex:1"></span>
+      <button class="like" id="photoLike"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="manualModal">
+  <div class="sheet">
+    <button class="x" onclick="closeModal('manualModal')">✕</button>
+    <h2>내사꾸 화면 캡처 매뉴얼</h2>
+    <div id="manualBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="instaModal">
+  <div class="sheet" style="max-width:420px;text-align:center">
+    <button class="x" onclick="closeModal('instaModal')">✕</button>
+    <h2 style="margin-right:0">작성자 정보</h2>
+    <div id="instaName" style="font-weight:900;font-size:18px"></div>
+    <div id="instaId" style="color:#8a6d5f;font-weight:800"></div>
+    <div class="insta-qr" id="instaQr">QR을 불러오는 중이에요</div>
+    <a class="insta-url" id="instaUrl" href="#" target="_blank" rel="noopener noreferrer"></a>
+    <p class="hint" style="color:#8a6d5f">QR을 찍거나 주소를 누르면 인스타그램이 새 창으로 열려요.</p>
+  </div>
+</div>
+
+<div class="modal" id="firstInstaModal">
+  <div class="sheet" style="max-width:440px">
+    <h2>내 인스타 아이디 입력</h2>
+    <p class="hint" style="color:#6b5548;line-height:1.6">처음 오셨네요. 인스타 아이디를 입력해 두면 스티커 등록자와 갤러리 작성자 정보에 연결되고, 작성자 정보를 누르면 인스타 링크 QR이 표시돼요.</p>
+    <label class="sl">인스타 아이디</label>
+    <input type="text" id="firstInsta" placeholder="예: monk.photo">
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="saveFirstInsta()">저장하고 시작하기</button>
+      <button class="btn sub" onclick="skipFirstInsta()">나중에 입력</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
+function go(v){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));window.scrollTo({top:0})}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+$$('.tabbtn').forEach(b=>b.onclick=()=>{$$('.tabbtn').forEach(x=>x.classList.toggle('on',x===b));$$('.gtab').forEach(s=>s.classList.toggle('on',s.id==='gtab-'+b.dataset.gtab))});
+function closeModal(id){$('#'+id).classList.remove('on')}
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- 서버 연결 (My.M과 같은 방식: API가 없으면 샘플 데이터로 동작) ---- */
+let serverOn=false;
+const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},
+ set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+function randomKey(){return (crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):
+  Math.random().toString(36).slice(2)+Date.now().toString(36))+Math.random().toString(36).slice(2,10)}
+function visitorKey(){let k=store.get('naesakku_visitor');if(!k){k=randomKey();store.set('naesakku_visitor',k)}return k}
+function ownerKeys(){try{return JSON.parse(store.get('naesakku_owner_keys')||'{}')}catch(_){return{}}}
+function ownerKeyFor(name){const m=ownerKeys();if(!m[name]){m[name]=randomKey();
+  store.set('naesakku_owner_keys',JSON.stringify(m))}return m[name]}
+async function api(path,opts={}){
+  try{
+    const r=await fetch(path,{headers:{'Content-Type':'application/json',...(opts.headers||{})},
+      ...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
+    const data=await r.json().catch(()=>null);
+    if(!data||data.configured===false)return null;
+    return {status:r.status,data};
+  }catch(_){return null}
+}
+async function shrinkDataUrl(src,maxSize,type='image/png',quality=.9){
+  try{const img=await loadImg(src);const scale=Math.min(1,maxSize/Math.max(img.width,img.height));
+    if(scale>=1&&type==='image/png')return src;
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL(type,quality)}catch(_){return src}
+}
+/* ---- 인스타 아이디 ---- */
+function cleanInsta(v){const s=String(v||'').trim().replace(/^@/,'');
+  return /^[A-Za-z0-9._]{1,30}$/.test(s)?s:null}
+function myInstaId(){return cleanInsta(store.get('naesakku_my_insta'))}
+function authorBtn(name,insta){
+  const id=cleanInsta(insta);
+  if(!id)return esc(name);
+  return `<button type="button" class="author-link" title="작성자 인스타 QR 보기" onclick="event.stopPropagation();openInsta('${esc(name).replace(/'/g,"\\'")}','${id}')">${esc(name)}</button>`;
+}
+function openInsta(name,insta){
+  const id=cleanInsta(insta);if(!id){toast('등록된 인스타 아이디가 없어요');return}
+  const url='https://www.instagram.com/'+id+'/';
+  $('#instaName').textContent=name;
+  $('#instaId').textContent='@'+id;
+  const a=$('#instaUrl');a.href=url;a.textContent=url;
+  const qr=$('#instaQr');qr.innerHTML='';
+  if(window.QRCode){new QRCode(qr,{text:url,width:176,height:176,
+    correctLevel:QRCode.CorrectLevel.M})}
+  else qr.textContent=url;
+  $('#instaModal').classList.add('on');
+}
+function syncMyInsta(){
+  const id=myInstaId();
+  $('#myInsta').value=id||'';
+  $('#myInstaState').innerHTML=id
+    ?'연결됨: '+authorBtn('@'+id,id)+' · 작성자 정보를 누르면 QR이 열려요'
+    :'아직 입력하지 않았어요.';
+  if(id){if(!$('#stInsta').value)$('#stInsta').value=id;
+    if(!$('#typoInsta').value)$('#typoInsta').value=id}
+}
+function saveMyInsta(){
+  const id=cleanInsta($('#myInsta').value);
+  if(!id){toast('인스타 아이디를 확인해 주세요');return}
+  store.set('naesakku_my_insta',id);syncMyInsta();
+  toast('인스타 아이디 @'+id+' 저장했어요');
+}
+function saveFirstInsta(){
+  const id=cleanInsta($('#firstInsta').value);
+  if(!id){toast('인스타 아이디를 확인해 주세요');return}
+  store.set('naesakku_my_insta',id);store.set('naesakku_insta_asked','1');
+  closeModal('firstInstaModal');syncMyInsta();
+  toast('인스타 아이디 @'+id+' 저장했어요');
+}
+function skipFirstInsta(){store.set('naesakku_insta_asked','1');
+  closeModal('firstInstaModal')}
+async function recordStickerUses(){
+  if(!serverOn)return;
+  const ids=[...new Set(layers.filter(l=>l.type==='sticker'&&l.stickerId).map(l=>l.stickerId))];
+  for(const id of ids)await api('/api/stickers/'+id+'/use',{method:'POST',body:'{}'});
+}
+
+/* 검은콩 왕관 SVG */
+function beanCrown(rank){
+ return `<svg class="bean" viewBox="0 0 100 100" aria-label="${rank}위 검은콩 왕관">
+  <path d="M22 34 L32 14 L44 28 L52 8 L62 28 L74 14 L80 36 Q52 46 22 34Z" fill="#f7b731" stroke="#d98e00" stroke-width="3"/>
+  <circle cx="52" cy="24" r="4" fill="#e75480"/>
+  <ellipse cx="51" cy="68" rx="30" ry="27" fill="#2b2320"/>
+  <ellipse cx="40" cy="56" rx="9" ry="6" fill="#5a4a42" opacity=".8"/>
+  <circle cx="42" cy="66" r="3.4" fill="#fff"/><circle cx="61" cy="66" r="3.4" fill="#fff"/>
+  <path d="M44 76 Q51 82 59 76" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="35" cy="74" r="4" fill="#ff9eb5"/><circle cx="68" cy="74" r="4" fill="#ff9eb5"/>
+  <circle cx="82" cy="84" r="14" fill="#e75480" stroke="#fff" stroke-width="3"/>
+  <text x="82" y="90" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">${rank}</text></svg>`;
+}
+
+/* ---- 편집 캔버스 ---- */
+const stage=$('#stage');
+let layers=[], selId=null, seq=0, sampleIdx=0;
+const samples=['assets/sample1.jpg','assets/sample2.jpg','assets/sample3.jpg','assets/sample4.jpg'];
+const bgs=[['핑크','linear-gradient(160deg,#ffe9f2,#fff6e8 55%,#e3f2ff)'],['하늘','linear-gradient(160deg,#dff3ff,#f4fbff)'],['민트','linear-gradient(160deg,#e2f7ec,#fffdf0)'],['노을','linear-gradient(160deg,#ffe3c2,#ffd1dc)'],['흰색','#ffffff']];
+bgs.forEach(([n,v])=>{const b=document.createElement('button');b.className='small';b.textContent=n;b.onclick=()=>stage.style.background=v;$('#bgRow').appendChild(b)});
+
+function photoCount(){return layers.filter(l=>l.type==='photo').length}
+function addPhoto(src){
+  if(photoCount()>=4){toast('사진은 최대 4장까지 올릴 수 있어요');return}
+  const n=photoCount();
+  layers.push({id:++seq,type:'photo',src,x:8+n*14,y:8+n*10,w:62,rot:n%2?3:-3,zoom:100,z:layers.length+1,name:'사진 '+(n+1)});
+  render();select(seq);
+}
+function addSample(){addPhoto(samples[sampleIdx++%samples.length])}
+$('#photoFile').onchange=e=>{[...e.target.files].slice(0,4).forEach(f=>{const r=new FileReader();r.onload=()=>addPhoto(r.result);r.readAsDataURL(f)});e.target.value=''};
+
+/* 초기 스티커: My.M 스티커 70종, 등록자 gyeji */
+const miniFiles=[...Array(10)].flatMap((_,i)=>['red-'+(i+1),'gray-'+(i+1)])
+  .concat([1,2,3,4,5].flatMap(g=>[...Array(10)].map((_,i)=>'mini'+g+'-'+String(i+1).padStart(2,'0'))));
+function miniName(f){return '미니미 '+f.replace('red-','레드 ').replace('gray-','그레이 ')}
+let paletteItems=miniFiles.map(f=>({kind:'img',src:'assets/mini/'+f+'.png',name:miniName(f),owner:'gyeji',insta:'gyeji06'}));
+function renderPalette(){
+  $('#palette').innerHTML='';
+  paletteItems.forEach(p=>{
+    const b=document.createElement('button');b.title=p.name+' · 등록자 '+p.owner;
+    b.innerHTML=p.kind==='img'?`<img src="${p.src}" alt="${p.name}">`:p.emo;
+    b.onclick=()=>addSticker(p);$('#palette').appendChild(b);
+  });
+}
+function addSticker(p){
+  layers.push({id:++seq,type:'sticker',kind:p.kind,src:p.src,emo:p.emo,stickerId:p.id||null,x:62,y:64,w:24,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner});
+  bumpUse(p.name);render();select(seq);
+}
+function addRandomSticker(){
+  const p=paletteItems[Math.floor(Math.random()*paletteItems.length)];
+  addSticker(p);const l=cur();
+  l.x=Math.random()<.5?4+Math.random()*14:64+Math.random()*14; /* 얼굴 피해 좌우·아래쪽 */
+  l.y=62+Math.random()*20;l.w=20+Math.random()*8;l.rot=Math.round(Math.random()*16-8);
+  render();toast('랜덤 스티커를 추가했어요 · '+p.name);
+}
+function render(){
+  stage.innerHTML='';
+  [...layers].sort((a,b)=>a.z-b.z).forEach(l=>{
+    const d=document.createElement('div');
+    d.className='layer '+l.type+(l.id===selId?' sel':'');
+    d.style.cssText=`left:${l.x}%;top:${l.y}%;width:${l.w}%;z-index:${l.z};transform:rotate(${l.rot}deg)`;
+    if(l.type==='photo'){d.style.aspectRatio='4/5';d.innerHTML=`<img src="${l.src}" style="transform:scale(${l.zoom/100})" alt="">`}
+    else if(l.kind==='img'){d.innerHTML=`<img src="${l.src}" alt="">`}
+    else{d.classList.add('emoji');d.style.fontSize=(l.w*5.2)+'px';d.textContent=l.emo}
+    d.addEventListener('pointerdown',e=>startDrag(e,l,d));
+    stage.appendChild(d);
+  });
+  syncPanel();
+}
+function startDrag(e,l,d){
+  select(l.id);e.preventDefault();d.classList.add('dragging');
+  const r=stage.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=l.x,oy=l.y;
+  function mv(ev){l.x=Math.min(92,Math.max(-10,ox+(ev.clientX-sx)/r.width*100));l.y=Math.min(92,Math.max(-10,oy+(ev.clientY-sy)/r.height*100));
+    d.style.left=l.x+'%';d.style.top=l.y+'%'}
+  function up(){d.classList.remove('dragging');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);syncPanel()}
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function cur(){return layers.find(l=>l.id===selId)}
+function select(id){selId=id;render()}
+function syncPanel(){
+  const l=cur();
+  $('#selName').textContent=l?('선택: '+l.name+(l.type==='photo'?' 프레임':' 스티커')+(l.owner?' · 등록자 '+l.owner:'')):'캔버스에서 사진 프레임이나 스티커를 눌러 선택하세요.';
+  if(!l)return;
+  $('#rSize').value=l.w;$('#oSize').textContent=l.w+'%';
+  $('#rRot').value=l.rot;$('#oRot').textContent=l.rot+'°';
+  $('#rZoom').value=l.zoom;$('#oZoom').textContent=l.zoom+'%';
+  $('#rX').value=Math.round(l.x);$('#oX').textContent=Math.round(l.x)+'%';
+  $('#rY').value=Math.round(l.y);$('#oY').textContent=Math.round(l.y)+'%';
+  $('#rZoom').disabled=l.type!=='photo';
+  $('#zoomLabel').style.opacity=l.type==='photo'?1:.4;
+}
+$('#rSize').oninput=e=>{const l=cur();if(l){l.w=+e.target.value;render()}};
+$('#rRot').oninput=e=>{const l=cur();if(l){l.rot=+e.target.value;render()}};
+$('#rX').oninput=e=>{const l=cur();if(l){l.x=+e.target.value;render()}};
+$('#rY').oninput=e=>{const l=cur();if(l){l.y=+e.target.value;render()}};
+$('#rZoom').oninput=e=>{const l=cur();if(l){l.zoom=+e.target.value;render()}};
+function moveOrder(dir){const l=cur();if(!l)return;l.z=Math.max(1,l.z+dir);render()}
+function deleteSel(){if(!cur())return;layers=layers.filter(l=>l.id!==selId);selId=null;render()}
+function duplicateSel(){const l=cur();if(!l)return;if(l.type==='photo'&&photoCount()>=4){toast('사진은 최대 4장까지예요');return}
+  const c={...l,id:++seq,x:Math.min(70,l.x+6),y:Math.min(70,l.y+6),z:layers.length+1};layers.push(c);select(c.id)}
+
+/* JPG 다운로드: 캔버스에 직접 그리기 */
+async function renderCanvas(W=1080){
+  const H=Math.round(W*1.25),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ffe9f2');g.addColorStop(.55,'#fff6e8');g.addColorStop(1,'#e3f2ff');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const l of [...layers].sort((a,b)=>a.z-b.z)){
+    const w=l.w/100*W,px=l.x/100*W,py=l.y/100*H;
+    let lh=l.type==='photo'?w*1.25:w;
+    if(l.type==='sticker'&&l.kind==='img'){const im=await loadImg(l.src);lh=w*im.height/im.width}
+    x.save();x.translate(px+w/2,py+lh/2);x.rotate(l.rot*Math.PI/180);x.translate(-w/2,-lh/2);
+    if(l.type==='photo'){
+      const img=await loadImg(l.src),h=w*1.25;
+      x.fillStyle='#fff';x.fillRect(-14,-14,w+28,h+28);
+      x.save();x.beginPath();x.rect(0,0,w,h);x.clip();
+      const s=Math.max(w/img.width,h/img.height)*(l.zoom/100);
+      x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.restore();
+    }else if(l.kind==='img'){
+      const img=await loadImg(l.src);x.drawImage(img,0,0,w,w*img.height/img.width);
+    }else{x.font=(l.w*W/98)+'px serif';x.textAlign='center';x.fillText(l.emo,w/2,w*.85)}
+    x.restore();
+  }
+  return c;
+}
+async function downloadJpg(){
+  const c=await renderCanvas(1080);
+  const a=document.createElement('a');a.download='naesakku.jpg';a.href=c.toDataURL('image/jpeg',.92);a.click();
+  toast('JPG로 내려받았어요');recordStickerUses();
+}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+
+
+/* ---- 간단 스티커 생성기: 랜덤 타이포그라피 ---- */
+let currentTypo=null;
+const typoPalettes=[
+ {name:'핑크 팡팡',fill:'#e75480',stroke:'#7a1f3d',accent:'#ffb3c8',bg:'#fff0f5'},
+ {name:'하늘 소다',fill:'#1f8ac0',stroke:'#0d4a6b',accent:'#ffd166',bg:'#e8f7ff'},
+ {name:'민트 레몬',fill:'#149e6b',stroke:'#075c3c',accent:'#ffe066',bg:'#eafff3'},
+ {name:'포도 젤리',fill:'#7b4bc4',stroke:'#3d2170',accent:'#ff9eb5',bg:'#f3eaff'},
+ {name:'노을 오렌지',fill:'#f2762e',stroke:'#8a3b0e',accent:'#ffd166',bg:'#fff1e2'},
+ {name:'검은콩 블랙',fill:'#2b2320',stroke:'#000000',accent:'#f7b731',bg:'#fff7e6'}];
+const typoFonts=[
+ '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
+ '"Noto Serif KR","Malgun Gothic",serif',
+ '"Comic Sans MS","Malgun Gothic","Noto Sans KR",cursive',
+ 'Georgia,"Noto Serif KR",serif'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function typoLines(text){
+  const words=text.split(/\s+/).filter(Boolean);
+  if(text.length<=7||words.length===1&&text.length<=9)return[text];
+  if(words.length>1){let best=null;
+    for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
+      const d=Math.abs(a.length-b.length);if(!best||d<best.d)best={d,lines:[a,b]}}
+    return best.lines}
+  const m=Math.ceil(text.length/2);return[text.slice(0,m),text.slice(m)];
+}
+function drawTypoText(x,text,cx,cy,size,pal,font,opts={}){
+  x.font=`900 ${size}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  if(opts.gradient){const g=x.createLinearGradient(cx-size*2,cy-size,cx+size*2,cy+size);
+    g.addColorStop(0,pal.fill);g.addColorStop(1,pal.accent);x.fillStyle=g}else x.fillStyle=pal.fill;
+  x.strokeStyle='#ffffff';x.lineWidth=size*.30;x.strokeText(text,cx,cy);
+  x.strokeStyle=pal.stroke;x.lineWidth=size*.10;x.strokeText(text,cx,cy);
+  x.fillText(text,cx,cy);
+}
+function typoDeco(x,W,H,pal){
+  const glyphs=['✦','♥','★','✿','●','✧'];
+  for(let i=0;i<14;i++){
+    const edge=Math.random()<.5;
+    const px=edge?40+Math.random()*(W-80):(Math.random()<.5?30+Math.random()*70:W-100+Math.random()*70);
+    const py=edge?(Math.random()<.5?26+Math.random()*54:H-80+Math.random()*54):40+Math.random()*(H-80);
+    x.save();x.translate(px,py);x.rotate(Math.random()*.8-.4);
+    x.font=`${26+Math.random()*34}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle=Math.random()<.5?pal.accent:pal.fill;x.globalAlpha=.9;
+    x.fillText(pick(glyphs),0,0);x.restore();
+  }
+}
+function makeTypo(silent){
+  const text=$('#typoText').value.trim().replace(/\s+/g,' ');
+  if(!text){toast('스티커 문구를 입력하세요');$('#typoText').focus();return null}
+  const W=900,H=620,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),pal=pick(typoPalettes),font=pick(typoFonts);
+  const layout=pick(['wave','arc','stack','tilt','badge']);
+  const lines=typoLines(text),longest=Math.max(...lines.map(l=>l.length));
+  let size=Math.min(lines.length>1?190:230,Math.floor(760/Math.max(3,longest)*1.55));
+  size=Math.max(74,size);
+  x.save();
+  if(layout==='badge'){
+    x.beginPath();
+    const rx=400,ry=238;
+    for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=1+Math.sin(a*7)*.035;
+      const px=W/2+Math.cos(a)*rx*r,py=H/2+Math.sin(a)*ry*r;i?x.lineTo(px,py):x.moveTo(px,py)}
+    x.closePath();x.fillStyle=pal.bg;x.fill();x.lineWidth=18;x.strokeStyle='#ffffff';x.stroke();
+    x.lineWidth=6;x.strokeStyle=pal.accent;x.stroke();
+  }
+  if(layout==='tilt') {x.translate(W/2,H/2);x.rotate((Math.random()*10-5)*Math.PI/180);x.translate(-W/2,-H/2)}
+  if(layout==='wave'&&lines.length===1){
+    const chars=[...text];x.font=`900 ${size}px ${font}`;
+    const widths=chars.map(ch=>x.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+ (chars.length-1)*6;
+    let cx=W/2-total/2;
+    chars.forEach((ch,i)=>{const w=widths[i];x.save();x.translate(cx+w/2,H/2+Math.sin(i*1.15)*34);
+      x.rotate(Math.sin(i*1.3)*.14);
+      x.font=`900 ${size*(0.92+((i*37)%10)/55)}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+      x.strokeStyle='#fff';x.lineWidth=size*.30;x.strokeText(ch,0,0);
+      x.strokeStyle=pal.stroke;x.lineWidth=size*.10;x.strokeText(ch,0,0);
+      x.fillStyle=i%3===2?pal.accent:pal.fill;x.fillText(ch,0,0);x.restore();cx+=w+6});
+  }else if(layout==='arc'&&lines.length===1){
+    const chars=[...text],R=330,span=Math.min(1.9,chars.length*.24);
+    chars.forEach((ch,i)=>{const a=-Math.PI/2-span/2+(chars.length===1?span/2:span*i/(chars.length-1));
+      x.save();x.translate(W/2+Math.cos(a)*R,H/2+90+Math.sin(a)*R);x.rotate(a+Math.PI/2);
+      x.font=`900 ${size}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+      x.strokeStyle='#fff';x.lineWidth=size*.30;x.strokeText(ch,0,0);
+      x.strokeStyle=pal.stroke;x.lineWidth=size*.10;x.strokeText(ch,0,0);
+      x.fillStyle=pal.fill;x.fillText(ch,0,0);x.restore()});
+  }else{
+    lines.forEach((line,i)=>{
+      const cy=H/2+(i-(lines.length-1)/2)*(size*1.18);
+      const ls=layout==='stack'?size*(i===0?1:.82):size;
+      drawTypoText(x,line,W/2+(layout==='stack'?(i%2?26:-26):0),cy,ls,
+        i%2?{...pal,fill:pal.accent}:pal,font,{gradient:layout==='tilt'});
+    });
+  }
+  x.restore();typoDeco(x,W,H,pal);
+  const layoutName={wave:'물결 글자',arc:'무지개 아치',stack:'쌓은 글자',tilt:'기울인 그라데이션',badge:'뱃지 배경'}[layout];
+  currentTypo={src:c.toDataURL('image/png'),text,style:pal.name+' · '+layoutName};
+  $('#typoPreview').src=currentTypo.src;
+  $('#typoStyle').textContent='스타일: '+currentTypo.style;
+  if(!silent)toast('랜덤 타이포 스티커를 만들었어요 · '+currentTypo.style);
+  return currentTypo;
+}
+function ensureTypo(){return currentTypo&&currentTypo.text===$('#typoText').value.trim().replace(/\s+/g,' ')?currentTypo:makeTypo()}
+function attachTypo(){
+  const t=ensureTypo();if(!t)return;
+  const owner=$('#typoOwner').value.trim()||'내사꾸';
+  addSticker({kind:'img',src:t.src,name:t.text+' 타이포',owner,insta:cleanInsta($('#typoInsta').value)||myInstaId()});
+  const l=cur();l.w=44;l.x=28;l.y=66;l.rot=Math.round(Math.random()*8-4);render();
+  toast('타이포 스티커를 캔버스 아래쪽에 붙였어요');
+}
+function saveTypo(){
+  const t=ensureTypo();if(!t)return;
+  const a=document.createElement('a');
+  a.download='naesakku-typo-'+t.text.replace(/[^\w가-힣]+/g,'-')+'.png';a.href=t.src;a.click();
+  toast('타이포 스티커를 투명 배경 PNG로 저장했어요');
+}
+async function registerTypo(){
+  const t=ensureTypo();if(!t)return;
+  const owner=$('#typoOwner').value.trim()||$('#stOwner').value.trim();
+  if(!owner){toast('등록자 이름을 입력하세요');$('#typoOwner').focus();return}
+  let name=(t.text.replace(/[<>&"']/g,'')+' 타이포').trim(),base=name,n=2;
+  while(stickerRank.some(s=>s.name===name))name=base+' '+(n++);
+  const src=await shrinkDataUrl(t.src,720);
+  const insta=cleanInsta($('#typoInsta').value)||myInstaId();
+  const s={name,owner,insta,intro:'타이포 스티커 생성기',src,public:$('#typoPublic').checked,source:'typo'};
+  if(serverOn){
+    const r=await api('/api/stickers',{method:'POST',body:JSON.stringify(
+      {name,owner,intro:s.intro,instagram_id:insta,image_url:src,is_public:s.public,source:'typo',
+       typo_text:t.text,owner_key:ownerKeyFor(owner)})});
+    if(r&&r.data.ok){s.id=r.data.sticker.id}
+    else if(r){toast(r.data.message||'스티커 등록에 실패했어요');return}
+  }
+  myStickers.unshift(s);
+  if(s.public){paletteItems.unshift({kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,insta:s.insta});renderPalette();
+    stickerRank.unshift({id:s.id,name:s.name,owner:s.owner,insta:s.insta,intro:s.intro,src:s.src,uses:0,comments:[]});renderStickerRank()}
+  renderMyStickers();
+  toast((s.public?'공개':'비공개')+' 타이포 스티커로 등록했어요 · 등록자 '+owner);
+}
+$('#typoText').addEventListener('keydown',e=>{if(e.key==='Enter')makeTypo()});
+
+/* ---- 내 스티커 등록 (등록자 정보 포함) ---- */
+let myStickers=[
+ {name:'미니미 레드 1',owner:'gyeji',insta:'gyeji06',intro:'My.M 미니미 등록자',src:'assets/mini/red-1.png',public:true},
+ {name:'미니미 그레이 1',owner:'gyeji',insta:'gyeji06',intro:'My.M 미니미 등록자',src:'assets/mini/gray-1.png',public:true}];
+let pendingStickerSrc=null;
+$('#stFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{pendingStickerSrc=r.result;registerMySticker()};r.readAsDataURL(f);e.target.value=''};
+async function registerMySticker(){
+  const name=$('#stName').value.trim(),owner=$('#stOwner').value.trim(),intro=$('#stOwnerIntro').value.trim();
+  if(!name||!owner){toast('스티커 이름과 등록자 이름을 입력하세요');return}
+  const src=await shrinkDataUrl(pendingStickerSrc,512);
+  const insta=cleanInsta($('#stInsta').value)||myInstaId();
+  const s={name,owner,insta,intro,src,public:$('#stPublic').checked,source:'upload'};
+  pendingStickerSrc=null;
+  if(serverOn){
+    const r=await api('/api/stickers',{method:'POST',body:JSON.stringify(
+      {name,owner,intro,instagram_id:insta,image_url:src,is_public:s.public,source:'upload',owner_key:ownerKeyFor(owner)})});
+    if(r&&r.data.ok){s.id=r.data.sticker.id}
+    else if(r){toast(r.data.message||'스티커 등록에 실패했어요');return}
+  }
+  myStickers.unshift(s);
+  if(s.public){paletteItems.unshift({kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,insta:s.insta});renderPalette();
+    stickerRank.unshift({id:s.id,name:s.name,owner:s.owner,insta:s.insta,intro:s.intro,src:s.src,uses:0,comments:[]});renderStickerRank()}
+  renderMyStickers();toast((s.public?'공개':'비공개')+' 스티커로 등록했어요 · 등록자 '+owner);
+}
+function renderMyStickers(){
+  $('#myStickers').innerHTML=myStickers.map((s,i)=>`
+   <div class="mysticker">${s.src?`<img src="${s.src}" alt="">`:`<span style="font-size:30px;width:38px;text-align:center">${s.emo||'✨'}</span>`}
+    <div class="nm">${esc(s.name)}<div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''}</div></div>
+    <span class="badge ${s.public?'':'priv'}">${s.public?'공개':'비공개'}</span>
+    <button class="small" onclick="togglePublic(${i})">${s.public?'비공개로':'공개로'}</button>
+    ${s.id?`<button class="small" onclick="deleteMySticker(${i})">삭제</button>`:''}
+   </div>`).join('');
+}
+async function togglePublic(i){
+  const s=myStickers[i],next=!s.public;
+  if(serverOn&&s.id){
+    const r=await api('/api/stickers/'+s.id,{method:'PATCH',
+      headers:{'x-owner-key':ownerKeyFor(s.owner)},body:JSON.stringify({is_public:next})});
+    if(r&&!r.data.ok){toast(r.data.message||'공개 전환에 실패했어요');return}
+  }
+  s.public=next;renderMyStickers();
+  toast(s.name+' → '+(s.public?'공개':'비공개'));
+}
+async function deleteMySticker(i){
+  const s=myStickers[i];
+  if(serverOn&&s.id){
+    const r=await api('/api/stickers/'+s.id,{method:'DELETE',
+      headers:{'x-owner-key':ownerKeyFor(s.owner)}});
+    if(r&&!r.data.ok){toast(r.data.message||'삭제에 실패했어요');return}
+  }
+  myStickers.splice(i,1);
+  paletteItems=paletteItems.filter(p=>p.id!==s.id);renderPalette();
+  stickerRank=stickerRank.filter(x=>x.id!==s.id);renderStickerRank();
+  renderMyStickers();toast(s.name+' 스티커를 삭제했어요');
+}
+
+/* ---- 갤러리 ---- */
+let gallery=[
+ {title:'DDP 어울림광장 꾸미기',owner:'몽크',insta:'monk.photo',img:'assets/sample1.jpg',likes:128,liked:false},
+ {title:'LED 장미정원 밤 꾸미기',owner:'팝콘',insta:'__bbor_',img:'assets/sample2.jpg',likes:96,liked:false},
+ {title:'잔디언덕 피크닉',owner:'예지',insta:'gyeji06',img:'assets/sample3.jpg',likes:74,liked:false},
+ {title:'표지 사진 스티커 놀이',owner:'몽크',insta:'monk.photo',img:'assets/sample4.jpg',likes:51,liked:false},
+ {title:'장미정원 두 번째',owner:'검은콩',img:'assets/sample2.jpg',likes:33,liked:false},
+ {title:'어울림광장 오후',owner:'팝콘',insta:'__bbor_',img:'assets/sample1.jpg',likes:21,liked:false}];
+function likeBtn(i){const g=gallery[i];return `<button class="like ${g.liked?'liked':''}" onclick="toggleLike(${i})">♥ 좋아요 ${g.likes}</button>`}
+async function toggleLike(i){
+  const g=gallery[i];
+  if(serverOn&&g.id){
+    const r=await api('/api/gallery/'+g.id+'/like',{method:'POST',
+      body:JSON.stringify({visitor_key:visitorKey()})});
+    if(r&&r.data.ok){g.liked=r.data.liked;g.likes=r.data.like_count;renderGallery();return}
+    if(r){toast(r.data.message||'좋아요에 실패했어요');return}
+  }
+  g.liked=!g.liked;g.likes+=g.liked?1:-1;renderGallery();
+}
+function renderGallery(){
+  if(!gallery.length){
+    $('#rank1').innerHTML='<p class="hint" style="text-align:center;color:#8a6d5f">아직 갤러리에 등록된 사진이 없어요. 첫 사진을 꾸며 등록해 보세요.</p>';
+    $('#rank23').innerHTML='';$('#galleryGrid').innerHTML='';return;
+  }
+  const order=gallery.map((g,i)=>[g,i]).sort((a,b)=>b[0].likes-a[0].likes);
+  const card=([g,i],rank)=>`<div class="rankcard">${beanCrown(rank)}<img src="${g.img}" alt="${esc(g.title)}">
+    <div class="meta"><span class="ttl">${rank}위 · ${esc(g.title)}</span><span>등록자 ${authorBtn(g.owner,g.insta)}</span>${likeBtn(i)}</div></div>`;
+  $('#rank1').innerHTML=card(order[0],1);
+  $('#rank23').innerHTML=(order[1]?card(order[1],2):'')+(order[2]?card(order[2],3):'');
+  $('#galleryGrid').innerHTML=gallery.map((g,i)=>`
+    <div class="thumb" onclick="openPhoto(${i})"><img src="${g.img}" alt="${esc(g.title)}">
+     <div class="meta"><span class="ttl">${esc(g.title)}</span><span>♥ ${g.likes}</span></div>
+     <div class="meta" style="padding-top:0;color:#8a6d5f">등록자 ${authorBtn(g.owner,g.insta)}</div></div>`).join('');
+}
+let photoIdx=0;
+function openPhoto(i){photoIdx=i;const g=gallery[i];
+  $('#photoTitle').textContent=g.title;$('#photoBig').src=g.img;
+  $('#photoMeta').innerHTML='등록자 '+authorBtn(g.owner,g.insta);
+  const b=$('#photoLike');b.textContent='♥ 좋아요 '+g.likes;b.className='like'+(g.liked?' liked':'');
+  b.onclick=()=>{toggleLike(i);openPhoto(i)};
+  $('#photoModal').classList.add('on')}
+async function registerGallery(){
+  const owner=$('#stOwner').value.trim()||$('#typoOwner').value.trim()||'몽크';
+  const title='내가 꾸민 사진';
+  const canvas=await renderCanvas(720);
+  const img=canvas.toDataURL('image/jpeg',.85);
+  const layout={layers:layers.map(l=>({type:l.type,name:l.name,stickerId:l.stickerId||null,
+    x:Math.round(l.x),y:Math.round(l.y),w:l.w,rot:l.rot}))};
+  if(serverOn){
+    const stickerIds=[...new Set(layers.filter(l=>l.type==='sticker'&&l.stickerId).map(l=>l.stickerId))];
+    const r=await api('/api/gallery',{method:'POST',body:JSON.stringify(
+      {title,author_name:owner,author_instagram_id:myInstaId(),image_url:img,layout,sticker_ids:stickerIds})});
+    if(r&&r.data.ok){
+      gallery.unshift({id:r.data.post.id,title,owner,insta:myInstaId(),img,likes:0,liked:false});
+      renderGallery();go('gallery');toast('갤러리에 등록했어요');loadServerData(true);return;
+    }
+    if(r){toast(r.data.message||'갤러리 등록에 실패했어요');return}
+  }
+  gallery.unshift({title,owner,insta:myInstaId(),img,likes:0,liked:false});
+  renderGallery();go('gallery');toast('갤러리에 등록했어요');
+}
+
+/* ---- 스티커 인기순위 + 등록자 인기순위 + 댓글 ---- */
+let stickerRank=paletteItems.map((p,i)=>({name:p.name,owner:'gyeji',insta:'gyeji06',intro:'My.M 미니미 등록자',src:p.src,
+ uses:Math.max(12,342-i*5-(i%7)*3),
+ comments:i===0?[{by:'팝콘',text:'빨간 가디건이 사진이랑 찰떡이에요'},{by:'몽크',text:'표정이 귀여워서 자주 써요'}]
+   :i===1?[{by:'몽크',text:'어디에 붙여도 예뻐요'}]:[]}));
+let commentIdx=0;
+function bumpUse(name){const s=stickerRank.find(x=>x.name===name);if(s){s.uses++;renderStickerRank()}}
+function renderStickerRank(){
+  const sorted=[...stickerRank].sort((a,b)=>b.uses-a.uses),max=sorted[0]?sorted[0].uses:1;
+  $('#stickerRank').innerHTML=sorted.slice(0,10).map((s,i)=>`
+   <div class="srow" role="button" tabindex="0" onclick="openComments('${esc(s.name).replace(/'/g,"\\'")}')">
+    ${s.src?`<img src="${s.src}" alt="${s.name}">`:`<span class="emo">${s.emo}</span>`}
+    <span class="info"><span class="nm">${i+1}위 · ${esc(s.name)}</span>
+     <div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''} · 댓글 ${(s.commentCount??s.comments.length)}개</div>
+     <div class="bar"><i style="width:${Math.round(s.uses/max*100)}%"></i></div></span>
+    <span class="cnt">${s.uses}회</span></div>`).join('');
+  /* 등록자 인기순위: 공개 스티커 총 사용횟수 + 등록 개수 */
+  const owners={};
+  stickerRank.forEach(s=>{owners[s.owner]=owners[s.owner]||{owner:s.owner,insta:s.insta,intro:s.intro,uses:0,count:0,likes:0};
+    owners[s.owner].uses+=s.uses;owners[s.owner].count++});
+  const olist=Object.values(owners).sort((a,b)=>b.uses-a.uses),omax=olist[0].uses;
+  $('#ownerRank').innerHTML=olist.map((o,i)=>`
+   <div class="srow" style="cursor:default">
+    <span class="avatar">${i===0?'👑':'🫘'}</span>
+    <span class="info"><span class="nm">${i+1}위 · ${authorBtn(o.owner,o.insta)}</span>
+     <div class="who">${esc(o.intro||'')} · 공개 스티커 ${o.count}개</div>
+     <div class="bar"><i style="width:${Math.round(o.uses/omax*100)}%"></i></div></span>
+    <span class="cnt">${o.uses}회</span></div>`).join('');
+}
+async function openComments(name){
+  commentIdx=stickerRank.findIndex(s=>s.name===name);const s=stickerRank[commentIdx];
+  if(serverOn&&s&&s.id){
+    const r=await api('/api/stickers/'+s.id+'/comments');
+    if(r&&r.data.ok){s.comments=r.data.comments.map(c=>({by:c.author_name,text:c.body}));
+      s.commentCount=s.comments.length}
+  }
+  $('#commentTitle').textContent='댓글 · '+s.name+' (등록자 '+s.owner+')';
+  $('#commentList').innerHTML=s.comments.length?s.comments.map(c=>`<div class="comment"><b>${esc(c.by)}</b> ${esc(c.text)}</div>`).join('')
+    :'<p class="hint">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
+}
+async function addComment(){
+  const by=$('#commentName').value.trim()||'익명',text=$('#commentText').value.trim();
+  if(!text){toast('댓글 내용을 입력하세요');return}
+  const s=stickerRank[commentIdx];
+  if(serverOn&&s.id){
+    const r=await api('/api/stickers/'+s.id+'/comments',{method:'POST',
+      body:JSON.stringify({author_name:by,body:text})});
+    if(r&&!r.data.ok){toast(r.data.message||'댓글 등록에 실패했어요');return}
+  }
+  s.comments.push({by,text});s.commentCount=s.comments.length;$('#commentText').value='';
+  openComments(s.name);renderStickerRank();toast('댓글을 등록했어요');
+}
+
+/* ---- 매뉴얼 팝업 ---- */
+const manualSteps=[
+ ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','사진 1~4장을 올리고 프레임을 끌어 옮겨요. 스티커를 눌러 여러 개 붙이고, 오른쪽에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 조정해요. 간단 스티커 생성기에 문구를 입력하면 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 1~3위에는 검은콩 왕관이 붙어요.'],
+ ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
+ ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
+function openManual(){
+  $('#manualBody').innerHTML=manualSteps.map(([img,t,d])=>`
+   <div class="manualstep"><img src="${img}" alt="${t} 캡처" onerror="this.style.display='none'">
+    <div><h3 style="margin:0 0 6px">${t}</h3><p>${d}</p></div></div>`).join('');
+  $('#manualModal').classList.add('on');
+}
+
+/* ---- 서버 데이터 불러오기 (설정 전에는 샘플 데이터 유지) ---- */
+async function loadServerData(keepGallery){
+  const [st,gal,rank]=await Promise.all([
+    api('/api/stickers'),api('/api/gallery'),api('/api/stickers/rank')]);
+  if(!st||!st.data.ok||!st.data.stickers.length)return;
+  serverOn=true;
+  paletteItems=st.data.stickers.map(s=>({kind:'img',id:s.id,src:s.image_url,
+    name:s.name,owner:s.owner,insta:s.owner_instagram_id}));
+  renderPalette();
+  if(rank&&rank.data.ok){
+    stickerRank=rank.data.sticker_rank.map(s=>({id:s.id,name:s.name,owner:s.owner,
+      insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,uses:s.use_count,
+      commentCount:s.comment_count||0,comments:[]}));
+    renderStickerRank();
+    if(stickerRank[0])openComments(stickerRank[0].name);
+  }
+  if(gal&&gal.data.ok&&!keepGallery){
+    gallery=gal.data.posts.map(g=>({id:g.id,title:g.title,owner:g.author_name,
+      insta:g.author_instagram_id,img:g.image_url,likes:g.like_count,liked:false}));
+    renderGallery();
+  }
+  // 이 브라우저에서 등록한 내 스티커(비공개 포함) 불러오기
+  for(const name of Object.keys(ownerKeys())){
+    const r=await api('/api/stickers?mine=1',{headers:
+      {'x-owner-name':encodeURIComponent(name),'x-owner-key':ownerKeys()[name]}});
+    if(r&&r.data.ok&&r.data.stickers.length){
+      const mine=r.data.stickers.map(s=>({id:s.id,name:s.name,owner:s.owner,
+        insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,public:s.is_public,source:s.source}));
+      myStickers=[...mine,...myStickers.filter(s=>!s.id&&s.owner!==name)];
+      renderMyStickers();
+    }
+  }
+}
+
+/* 초기화: 샘플 사진 2장 + 스티커 2개 미리 배치 */
+renderPalette();renderMyStickers();renderGallery();renderStickerRank();openComments('미니미 레드 1');makeTypo(true);
+addPhoto('assets/sample1.jpg');addPhoto('assets/sample4.jpg');
+addSticker(paletteItems[20]);addSticker(paletteItems[0]);
+layers[2].x=70;layers[2].y=8;layers[3].x=4;layers[3].y=66;render();
+syncMyInsta();
+if(!myInstaId()&&!store.get('naesakku_insta_asked'))
+  $('#firstInstaModal').classList.add('on');
+loadServerData();
+</script>
+</body>
+</html>
