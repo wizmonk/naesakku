@@ -14,6 +14,11 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,250,244,.96);border-
 .logo{font-size:26px;font-weight:900;letter-spacing:-1px}.logo span{color:#e75480}
 .logo small{display:block;font-size:11px;font-weight:700;color:#8a6d5f;letter-spacing:2px}
 nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.menutoggle{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:7px 12px;font-weight:900;font-size:13px;white-space:nowrap}
+body.menus-collapsed header{padding:5px 12px;gap:8px}
+body.menus-collapsed .logo{font-size:19px}body.menus-collapsed .logo small{display:none}
+body.menus-collapsed nav{display:none}
+body.menus-collapsed #view-editor>h2,body.menus-collapsed #steps{display:none}
 nav button,.tabbtn{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:8px 16px;font-weight:800;white-space:nowrap}
 nav button.on,.tabbtn.on{background:#e75480;color:#fff;border-color:#e75480}
 main{max-width:1180px;margin:0 auto;padding:18px}
@@ -55,7 +60,10 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .stickerdrawer .palette{overflow:auto;min-height:0;margin-top:8px}
 .stickerdrawer .hint{font-size:12px;color:#8a6d5f;line-height:1.5;margin:8px 0 0;flex:none}
 /* 선택한 요소 빠른 도구 바: 캔버스 바로 아래, 엄지 닿는 곳 */
-.quickbar{position:sticky;bottom:10px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(255,251,247,.97);border:2px solid #ffc9d6;border-radius:999px;padding:7px 9px;box-shadow:0 8px 20px rgba(90,40,55,.16);max-width:100%}
+.quickwrap{position:sticky;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%}
+.quicktoggle{border:2px solid #ffc9d6;background:rgba(255,251,247,.97);color:#7a3b4d;border-radius:999px;padding:5px 14px;font-weight:900;font-size:12px;box-shadow:0 4px 12px rgba(90,40,55,.14)}
+body.quick-collapsed .quickbar{display:none}
+.quickbar{position:static;bottom:10px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(255,251,247,.97);border:2px solid #ffc9d6;border-radius:999px;padding:7px 9px;box-shadow:0 8px 20px rgba(90,40,55,.16);max-width:100%}
 .quickbar button{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:7px 11px;font-weight:900;font-size:13px;white-space:nowrap}
 .quickbar button:active{background:#ffeef3}
 .quickbar button:disabled{opacity:.38;cursor:default}
@@ -69,7 +77,7 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .layer.sel{outline:3px dashed #e75480;outline-offset:2px}
 .layer.dragging{cursor:grabbing;outline:3px dashed #e75480;outline-offset:3px}
 .layer.photo{border:6px solid #fff;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.22);overflow:hidden;background:#ddd}
-.layer.photo img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.layer.photo img{width:100%;height:100%;object-fit:contain;background:#fff;display:block;pointer-events:none}
 .layer.sticker img{width:100%;display:block;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
 .layer.emoji{line-height:1;text-shadow:0 3px 0 rgba(255,255,255,.9)}
 .palette{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-right:4px}
@@ -141,6 +149,14 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#33261f;color:#fff;padding:12px 22px;border-radius:999px;font-weight:800;z-index:200;transition:.3s;max-width:92vw;text-align:center}
 #toast.on{transform:translateX(-50%)}
 @media(max-width:900px){
+  /* 모바일: 상·하단 메뉴를 빼고도 캔버스 전체가 한 화면에 들어오게 너비 제한 */
+  body{--chrome:218px}body.menus-collapsed{--chrome:152px}
+  body.quick-collapsed{--chrome:148px}body.menus-collapsed.quick-collapsed{--chrome:88px}
+  .stagebox{width:min(100%,max(250px,calc((100dvh - var(--chrome))*.8)))}
+  .stagewrap{width:100%}
+  header{gap:8px;padding:8px 12px}.logo{font-size:22px}.logo small{display:none}
+  nav{gap:5px}nav button{padding:6px 11px;font-size:14px}
+  .menutoggle{padding:6px 9px;font-size:12px}
   /* 모바일: 캔버스가 맨 위, 사진/배경과 조정 패널은 그 아래 */
   .editor{grid-template-columns:1fr;grid-template-areas:"stage" "tools" "adjust"}
   .two{grid-template-columns:1fr}.manualstep{grid-template-columns:1fr}.hero .copy{top:2%}
@@ -168,6 +184,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <button data-view="editor">꾸미기</button>
     <button data-view="gallery">갤러리</button>
   </nav>
+  <button type="button" class="menutoggle" id="menuToggle" onclick="toggleMenus()" aria-expanded="true">메뉴 접기</button>
 </header>
 <main>
 <!-- 소개 -->
@@ -217,7 +234,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <button class="small" onclick="addSample()">샘플 사진 추가</button>
       </div>
       <input type="file" id="photoFile" accept="image/*" multiple hidden>
-      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바나 조정에서 크기·회전·순서를 바꿔요.</p>
+      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 원본 비율 그대로 캔버스 안에 들어가게 배치돼요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바나 조정에서 크기·회전·순서를 바꿔요.</p>
       <h3 style="margin-top:16px">배경</h3>
       <div class="row" id="bgRow"></div>
       <h3 style="margin-top:16px">스티커 붙이기</h3>
@@ -240,6 +257,8 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
           <p class="hint">누르면 바로 캔버스에 붙어요. 여러 개 붙인 뒤 닫기를 누르거나 책갈피를 다시 눌러 접어요. 초기 스티커는 My.M 미니미 70종(등록자 gyeji)이에요.</p>
         </div>
       </div>
+      <div class="quickwrap">
+      <button type="button" class="quicktoggle" id="quickToggle" onclick="toggleQuickbar()" aria-expanded="true" aria-controls="quickbar">도구 접기 ▾</button>
       <div class="quickbar" id="quickbar" aria-label="선택한 요소 빠른 조정">
         <button type="button" onclick="document.getElementById('photoFile').click()">＋ 사진</button>
         <button type="button" onclick="toggleStickerDrawer(true)">✨ 스티커</button>
@@ -251,6 +270,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <button type="button" data-sel onclick="moveOrder(1)">앞으로</button>
         <button type="button" data-sel onclick="duplicateSel()">복제</button>
         <button type="button" data-sel onclick="deleteSel()">삭제</button>
+      </div>
       </div>
       <div class="row" style="justify-content:center">
         <button class="btn" onclick="downloadJpg()">JPG 다운로드</button>
@@ -522,6 +542,24 @@ function beanCrown(rank){
   <text x="82" y="90" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">${rank}</text></svg>`;
 }
 
+/* 상·하단 메뉴 접기: 캔버스를 더 크게 보기 */
+function toggleMenus(force){
+  const off=force!==undefined?force:!document.body.classList.contains('menus-collapsed');
+  document.body.classList.toggle('menus-collapsed',off);
+  const b=$('#menuToggle');b.textContent=off?'메뉴 펼치기':'메뉴 접기';b.setAttribute('aria-expanded',String(!off));
+  try{localStorage.setItem('naesakku-menus-collapsed',off?'1':'')}catch(e){}
+}
+function toggleQuickbar(force){
+  const off=force!==undefined?force:!document.body.classList.contains('quick-collapsed');
+  document.body.classList.toggle('quick-collapsed',off);
+  const b=$('#quickToggle');b.textContent=off?'도구 펼치기 ▴':'도구 접기 ▾';b.setAttribute('aria-expanded',String(!off));
+  try{localStorage.setItem('naesakku-quick-collapsed',off?'1':'')}catch(e){}
+}
+try{
+  if(localStorage.getItem('naesakku-menus-collapsed'))toggleMenus(true);
+  if(localStorage.getItem('naesakku-quick-collapsed'))toggleQuickbar(true);
+}catch(e){}
+
 /* ---- 편집 캔버스 ---- */
 const stage=$('#stage');
 let layers=[], selId=null, seq=0, sampleIdx=0;
@@ -536,11 +574,39 @@ function focusCanvas(){
   $('#stageBox').scrollIntoView({behavior:'smooth',block:'center'});
   stage.classList.remove('pulse');void stage.offsetWidth;stage.classList.add('pulse');
 }
+/* 사진 개수별 기본 배치: 원본 비율 프레임을 캔버스(4:5) 안에 온전히 넣는다.
+   w는 캔버스 너비 %, 사진 높이 % = w*0.8/ratio (캔버스 높이 기준) */
+function layoutPhotos(){
+  const ps=layers.filter(l=>l.type==='photo'&&!l.touched);
+  const all=layers.filter(l=>l.type==='photo').length;
+  const presets={
+    1:{maxW:88,maxH:88,centers:[[50,50]]},
+    2:{maxW:74,maxH:70,centers:[[38,36],[62,64]]},
+    3:{maxW:58,maxH:56,centers:[[30,28],[70,34],[42,72]]},
+    4:{maxW:52,maxH:50,centers:[[27,26],[73,26],[27,74],[73,74]]}};
+  const pr=presets[Math.min(4,Math.max(1,all))];
+  ps.forEach((l,i)=>{
+    const idx=layers.filter(x=>x.type==='photo').indexOf(l);
+    const ratio=l.ratio||0.8;
+    l.w=Math.round(Math.min(pr.maxW,pr.maxH*ratio/0.8)*10)/10;
+    const hPct=l.w*0.8/ratio,[cx,cy]=pr.centers[idx%pr.centers.length];
+    l.x=Math.round(Math.min(100-l.w,Math.max(0,cx-l.w/2))*10)/10;
+    l.y=Math.round(Math.min(100-hPct,Math.max(0,cy-hPct/2))*10)/10;
+    l.rot=all===1?0:(idx%2?2:-2);
+  });
+}
 function addPhoto(src,focus){
   if(photoCount()>=4){toast('사진은 최대 4장까지 올릴 수 있어요');return}
   const n=photoCount();
-  layers.push({id:++seq,type:'photo',src,x:8+n*14,y:8+n*10,w:62,rot:n%2?3:-3,zoom:100,z:layers.length+1,name:'사진 '+(n+1)});
-  render();select(seq);
+  const layer={id:++seq,type:'photo',src,x:6,y:6,w:88,ratio:0.8,rot:0,zoom:100,z:layers.length+1,name:'사진 '+(n+1)};
+  layers.push(layer);layoutPhotos();render();select(layer.id);
+  const im=new Image();
+  im.onload=()=>{ /* 원본 비율로 프레임 교체: 잘림 없이 전체가 보임 */
+    layer.ratio=Math.min(1.9,Math.max(0.45,im.naturalWidth/im.naturalHeight));
+    if(!layer.touched)layoutPhotos();
+    render();
+  };
+  im.src=src;
   if(focus)focusCanvas();
 }
 function addSample(){addPhoto(samples[sampleIdx++%samples.length],true)}
@@ -556,9 +622,9 @@ function toggleStickerDrawer(force){
   if(open)$('#stageBox').scrollIntoView({behavior:'smooth',block:'center'});
 }
 /* 캔버스 바로 아래 빠른 도구 바 */
-function quickSize(delta){const l=cur();if(!l)return;
+function quickSize(delta){const l=cur();if(!l)return;l.touched=true;
   l.w=Math.min(100,Math.max(10,l.w+delta));render()}
-function quickRot(delta){const l=cur();if(!l)return;
+function quickRot(delta){const l=cur();if(!l)return;l.touched=true;
   l.rot=Math.min(45,Math.max(-45,l.rot+delta));render()}
 
 /* 초기 스티커: My.M 스티커 70종, 등록자 gyeji */
@@ -592,7 +658,7 @@ function render(){
     const d=document.createElement('div');
     d.className='layer '+l.type+(l.id===selId?' sel':'');
     d.style.cssText=`left:${l.x}%;top:${l.y}%;width:${l.w}%;z-index:${l.z};transform:rotate(${l.rot}deg)`;
-    if(l.type==='photo'){d.style.aspectRatio='4/5';d.innerHTML=`<img src="${l.src}" style="transform:scale(${l.zoom/100})" alt="">`}
+    if(l.type==='photo'){d.style.aspectRatio=String(l.ratio||0.8);d.innerHTML=`<img src="${l.src}" style="transform:scale(${l.zoom/100})" alt="">`}
     else if(l.kind==='img'){d.innerHTML=`<img src="${l.src}" alt="">`}
     else{d.classList.add('emoji');d.style.fontSize=(l.w*5.2)+'px';d.textContent=l.emo}
     d.addEventListener('pointerdown',e=>startDrag(e,l,d));
@@ -605,7 +671,7 @@ function startDrag(e,l,d){
   const r=stage.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=l.x,oy=l.y;
   function mv(ev){l.x=Math.min(92,Math.max(-10,ox+(ev.clientX-sx)/r.width*100));l.y=Math.min(92,Math.max(-10,oy+(ev.clientY-sy)/r.height*100));
     d.style.left=l.x+'%';d.style.top=l.y+'%'}
-  function up(){d.classList.remove('dragging');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);syncPanel()}
+  function up(){l.touched=true;d.classList.remove('dragging');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);syncPanel()}
   addEventListener('pointermove',mv);addEventListener('pointerup',up);
 }
 function cur(){return layers.find(l=>l.id===selId)}
@@ -623,10 +689,10 @@ function syncPanel(){
   $('#zoomLabel').style.opacity=l.type==='photo'?1:.4;
   $$('#quickbar [data-sel]').forEach(b=>b.disabled=false);
 }
-$('#rSize').oninput=e=>{const l=cur();if(l){l.w=+e.target.value;render()}};
-$('#rRot').oninput=e=>{const l=cur();if(l){l.rot=+e.target.value;render()}};
-$('#rX').oninput=e=>{const l=cur();if(l){l.x=+e.target.value;render()}};
-$('#rY').oninput=e=>{const l=cur();if(l){l.y=+e.target.value;render()}};
+$('#rSize').oninput=e=>{const l=cur();if(l){l.touched=true;l.w=+e.target.value;render()}};
+$('#rRot').oninput=e=>{const l=cur();if(l){l.touched=true;l.rot=+e.target.value;render()}};
+$('#rX').oninput=e=>{const l=cur();if(l){l.touched=true;l.x=+e.target.value;render()}};
+$('#rY').oninput=e=>{const l=cur();if(l){l.touched=true;l.y=+e.target.value;render()}};
 $('#rZoom').oninput=e=>{const l=cur();if(l){l.zoom=+e.target.value;render()}};
 function moveOrder(dir){const l=cur();if(!l)return;l.z=Math.max(1,l.z+dir);render()}
 function deleteSel(){if(!cur())return;layers=layers.filter(l=>l.id!==selId);selId=null;render()}
@@ -641,14 +707,14 @@ async function renderCanvas(W=1080){
   x.fillStyle=g;x.fillRect(0,0,W,H);
   for(const l of [...layers].sort((a,b)=>a.z-b.z)){
     const w=l.w/100*W,px=l.x/100*W,py=l.y/100*H;
-    let lh=l.type==='photo'?w*1.25:w;
+    let lh=l.type==='photo'?w/(l.ratio||0.8):w;
     if(l.type==='sticker'&&l.kind==='img'){const im=await loadImg(l.src);lh=w*im.height/im.width}
     x.save();x.translate(px+w/2,py+lh/2);x.rotate(l.rot*Math.PI/180);x.translate(-w/2,-lh/2);
     if(l.type==='photo'){
-      const img=await loadImg(l.src),h=w*1.25;
+      const img=await loadImg(l.src),h=w/(l.ratio||0.8);
       x.fillStyle='#fff';x.fillRect(-14,-14,w+28,h+28);
       x.save();x.beginPath();x.rect(0,0,w,h);x.clip();
-      const s=Math.max(w/img.width,h/img.height)*(l.zoom/100);
+      const s=Math.min(w/img.width,h/img.height)*(l.zoom/100);
       x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.restore();
     }else if(l.kind==='img'){
       const img=await loadImg(l.src);x.drawImage(img,0,0,w,w*img.height/img.width);
