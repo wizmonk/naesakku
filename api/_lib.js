@@ -39,6 +39,12 @@ async function supabaseRequest(config, path, options) {
     console.error('Supabase request failed:', opts.method || 'GET',
       String(path).split('?')[0], 'status', response.status,
       'code', info.code, 'message', info.message, 'hint', info.hint);
+    // 관리자 오류 점검용 로그 (실패해도 원래 응답에 영향 없음, 재귀 방지)
+    if (!String(path).startsWith('naesakku_error_logs')) {
+      logError(config, 'server', String(path).split('?')[0],
+        (info.message || 'Supabase request failed'), response.status,
+        info.code ? 'code=' + info.code : null);
+    }
   }
   return { response, data };
 }
@@ -219,9 +225,28 @@ async function handleReport(db, res, targetType, targetId, table, visitorKey) {
     stored: true, report_count: count, hidden: count >= 3 });
 }
 
+// 오류 로그 기록: 관리자 페이지 오류 점검 탭에서 본다.
+// 테이블이 없으면(마이그레이션 전) 조용히 무시한다.
+function logError(config, source, path, message, status, detail) {
+  try {
+    const headers = { apikey: config.key, 'Content-Type': 'application/json' };
+    if (!/^sb_(secret|publishable)_/.test(config.key)) {
+      headers.Authorization = 'Bearer ' + config.key;
+    }
+    fetch(config.url + '/rest/v1/naesakku_error_logs', {
+      method: 'POST', headers, signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({ source: source === 'client' ? 'client' : 'server',
+        path: path ? String(path).slice(0, 300) : null,
+        message: String(message || 'error').slice(0, 1000),
+        status: Number.isFinite(status) ? status : null,
+        detail: detail ? String(detail).slice(0, 2000) : null }),
+    }).catch(() => {});
+  } catch (_) { /* 무시 */ }
+}
+
 module.exports = {
   env, supabaseConfig, sendJson, supabaseRequest, supabaseErrorInfo,
   upstreamError, notConfigured, rateLimited, parseBody,
   hashOwnerKey, ownerKeyFrom, keyMatches, hashPassword, verifyPassword, cleanText, cleanInstaId, isUuid, validImage,
-  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT, handleReport,
+  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT, handleReport, logError,
 };
