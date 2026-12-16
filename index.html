@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
 <title>내사꾸 — 내 사진 꾸미기</title>
 <script src="assets/qrcode.min.js"></script>
 <style>
+:root{color-scheme:light only}
 *{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:#fff7f0;color:#33261f;text-align:left}
 a{color:#d94f70}button{font:inherit;cursor:pointer}
 header{position:sticky;top:0;z-index:50;background:rgba(255,250,244,.96);border-bottom:2px solid #ffd9c7;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
@@ -20,9 +22,9 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .hero{position:relative;border-radius:24px;overflow:hidden;border:3px solid #ffd9c7;background:#fff2e4}
 .hero img.bg{width:100%;display:block}
 .hero .copy{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:min(560px,86%);text-align:center}
-.hero h1{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:-3px;color:#3a2430;text-shadow:0 2px 0 #fff}
-.hero h1 span{color:#e75480}
-.hero p{margin:6px 0 14px;font-size:clamp(14px,2.4vw,20px);font-weight:700;color:#6b4a3a}
+.hero h1{margin:0;font-size:clamp(38px,7vw,72px);letter-spacing:-3px;color:#2b1620;text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.85)}
+.hero h1 span{color:#d81b60}
+.hero p{display:inline-block;margin:6px 0 14px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.88);font-size:clamp(14px,2.4vw,20px);font-weight:800;line-height:1.45;color:#4a2c20}
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn{border:0;border-radius:999px;padding:12px 22px;font-weight:900;background:#e75480;color:#fff;box-shadow:0 4px 0 #b93a5e;white-space:nowrap}
 .btn.sub{background:#fff;color:#b93a5e;box-shadow:0 4px 0 #ffc9d6;border:2px solid #ffc9d6}
@@ -113,6 +115,16 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#33261f;color:#fff;padding:12px 22px;border-radius:999px;font-weight:800;z-index:200;transition:.3s;max-width:92vw;text-align:center}
 #toast.on{transform:translateX(-50%)}
 @media(max-width:900px){.editor{grid-template-columns:1fr}.two{grid-template-columns:1fr}.manualstep{grid-template-columns:1fr}.hero .copy{top:2%}}
+@media(max-width:640px){
+  main{padding:12px}
+  .hero{min-height:460px}
+  .hero img.bg{position:absolute;inset:0;height:100%;object-fit:cover;object-position:center bottom}
+  .hero .copy{position:relative;top:auto;left:auto;transform:none;width:auto;padding:16px 14px 20px}
+  .hero h1{font-size:44px}
+  .hero p{font-size:15px;margin-bottom:12px}
+  .cta{flex-direction:column;align-items:center;gap:10px}
+  .cta .btn{width:min(260px,88%);padding:12px 18px}
+}
 </style>
 </head>
 <body>
