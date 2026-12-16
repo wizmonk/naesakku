@@ -87,6 +87,12 @@ body.quick-collapsed .quickbar{display:none}
 .quickbar button:active{background:#ffeef3}
 .quickbar button:disabled{opacity:.38;cursor:default}
 .quickbar .sep{width:2px;background:#ffe0d1;border-radius:2px;margin:3px 1px}
+/* 빠른 도구 바 안 가로·세로 이동 슬라이더: 캔버스 바로 아래에서 사진 옮기기 */
+.quickmove{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:2px 6px 0}
+.quickmove label{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:900;color:#7a3b4d;white-space:nowrap}
+.quickmove input[type=range]{flex:1;min-width:0;height:28px;margin:0;touch-action:pan-x}
+.quickmove output{min-width:32px;text-align:right;color:#e75480;font-variant-numeric:tabular-nums}
+.quickmove input[type=range]:disabled{opacity:.35}
 .panel{background:#fff;border:2px solid #ffe0d1;border-radius:18px;padding:14px}
 .panel h3{margin:0 0 10px;font-size:16px}
 .panel .hint{font-size:12px;color:#8a6d5f;line-height:1.5}
@@ -181,7 +187,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
 #toast.on{transform:translateX(-50%)}
 @media(max-width:900px){
   /* 모바일: 상·하단 메뉴를 빼고도 캔버스 전체가 한 화면에 들어오게 너비 제한 */
-  body{--chrome:218px}body.menus-collapsed{--chrome:152px}
+  body{--chrome:262px}body.menus-collapsed{--chrome:196px}
   body.quick-collapsed{--chrome:148px}body.menus-collapsed.quick-collapsed{--chrome:88px}
   .stagebox{width:min(100%,max(250px,calc((100dvh - var(--chrome))*.8)))}
   .stagewrap{width:100%}
@@ -267,7 +273,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <button class="small" onclick="addSample()">샘플 사진 추가</button>
       </div>
       <input type="file" id="photoFile" accept="image/*" multiple hidden>
-      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 처음 올린 사진은 캔버스에 꽉 차게 들어가고, 다음 사진부터는 원본 비율 그대로 캔버스 안에 배치돼요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바나 조정에서 크기·회전·순서를 바꿔요.</p>
+      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 처음 올린 사진은 캔버스에 꽉 차게 들어가고, 다음 사진부터는 원본 비율 그대로 캔버스 안에 배치돼요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮기고, 크기·회전·순서도 바꿔요.</p>
       <h3 style="margin-top:16px">배경</h3>
       <div class="row" id="bgRow"></div>
       <h3 style="margin-top:16px">스티커 붙이기</h3>
@@ -345,6 +351,10 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <button type="button" data-sel onclick="moveOrder(1)">앞으로</button>
         <button type="button" data-sel onclick="duplicateSel()">복제</button>
         <button type="button" data-sel onclick="deleteSel()">삭제</button>
+        <div class="quickmove" aria-label="선택한 사진·스티커 이동">
+          <label>가로 이동 <input type="range" id="qX" min="-100" max="100" value="0" disabled aria-label="가로 이동"><output id="qoX">--</output></label>
+          <label>세로 이동 <input type="range" id="qY" min="-100" max="100" value="0" disabled aria-label="세로 이동"><output id="qoY">--</output></label>
+        </div>
       </div>
       </div>
       <div class="row" style="justify-content:center">
@@ -361,10 +371,10 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
         <input type="range" id="rSize" min="10" max="100" value="50">
         <label class="sl">회전 <output id="oRot"></output></label>
         <input type="range" id="rRot" min="-45" max="45" value="0">
-        <label class="sl">가로 위치 <output id="oX"></output></label>
-        <input type="range" id="rX" min="0" max="90" value="50">
-        <label class="sl">세로 위치 <output id="oY"></output></label>
-        <input type="range" id="rY" min="0" max="90" value="50">
+        <label class="sl">가로 이동 <output id="oX"></output></label>
+        <input type="range" id="rX" min="-100" max="100" value="50">
+        <label class="sl">세로 이동 <output id="oY"></output></label>
+        <input type="range" id="rY" min="-100" max="100" value="50">
         <label class="sl" id="zoomLabel">사진 안쪽 확대 <output id="oZoom"></output></label>
         <input type="range" id="rZoom" min="100" max="260" value="100">
         <div class="row">
@@ -784,23 +794,40 @@ function render(){
 }
 function startDrag(e,l,d){
   select(l.id);e.preventDefault();d.classList.add('dragging');
+  l.touched=true; /* 드래그를 시작하면 자동 배치가 위치를 되돌리지 않게 한다 */
   const r=stage.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=l.x,oy=l.y;
-  function mv(ev){l.x=Math.min(92,Math.max(-10,ox+(ev.clientX-sx)/r.width*100));l.y=Math.min(92,Math.max(-10,oy+(ev.clientY-sy)/r.height*100));
-    d.style.left=l.x+'%';d.style.top=l.y+'%'}
+  function mv(ev){
+    const nx=ox+(ev.clientX-sx)/r.width*100,ny=oy+(ev.clientY-sy)/r.height*100;
+    /* 사진은 자동 얼굴 피하기·위치 제한 없이 드래그한 위치 그대로 이동한다.
+       스티커는 기존처럼 캔버스 근처 범위로 제한한다(자동 배치의 얼굴 피하기는 별도 유지). */
+    if(l.type==='photo'){l.x=nx;l.y=ny}
+    else{l.x=Math.min(92,Math.max(-10,nx));l.y=Math.min(92,Math.max(-10,ny))}
+    d.style.left=l.x+'%';d.style.top=l.y+'%';syncMoveSliders(l)}
   function up(){l.touched=true;d.classList.remove('dragging');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);syncPanel()}
   addEventListener('pointermove',mv);addEventListener('pointerup',up);
 }
 function cur(){return layers.find(l=>l.id===selId)}
 function select(id){selId=id;render()}
+/* 가로·세로 이동 슬라이더(빠른 도구 바 + 조정 패널)를 현재 위치와 맞춘다.
+   드래그 중에도 실시간으로 따라가게 mv에서 직접 호출한다. */
+function syncMoveSliders(l){
+  const x=Math.round(l.x),y=Math.round(l.y);
+  $('#rX').value=x;$('#oX').textContent=x+'%';
+  $('#rY').value=y;$('#oY').textContent=y+'%';
+  $('#qX').value=x;$('#qoX').textContent=x+'%';
+  $('#qY').value=y;$('#qoY').textContent=y+'%';
+}
 function syncPanel(){
   const l=cur();
   $('#selName').textContent=l?('선택: '+l.name+(l.type==='photo'?' 프레임':' 스티커')+(l.owner?' · 등록자 '+l.owner:'')):'캔버스에서 사진 프레임이나 스티커를 눌러 선택하세요.';
-  if(!l){$$('#quickbar [data-sel]').forEach(b=>b.disabled=true);return}
+  if(!l){$$('#quickbar [data-sel]').forEach(b=>b.disabled=true);
+    $('#qX').disabled=true;$('#qY').disabled=true;
+    $('#qoX').textContent='--';$('#qoY').textContent='--';return}
   $('#rSize').value=l.w;$('#oSize').textContent=l.w+'%';
   $('#rRot').value=l.rot;$('#oRot').textContent=l.rot+'°';
   $('#rZoom').value=l.zoom;$('#oZoom').textContent=l.zoom+'%';
-  $('#rX').value=Math.round(l.x);$('#oX').textContent=Math.round(l.x)+'%';
-  $('#rY').value=Math.round(l.y);$('#oY').textContent=Math.round(l.y)+'%';
+  syncMoveSliders(l);
+  $('#qX').disabled=false;$('#qY').disabled=false;
   $('#rZoom').disabled=l.type!=='photo';
   $('#zoomLabel').style.opacity=l.type==='photo'?1:.4;
   $$('#quickbar [data-sel]').forEach(b=>b.disabled=false);
@@ -809,6 +836,8 @@ $('#rSize').oninput=e=>{const l=cur();if(l){l.touched=true;l.w=+e.target.value;r
 $('#rRot').oninput=e=>{const l=cur();if(l){l.touched=true;l.rot=+e.target.value;render()}};
 $('#rX').oninput=e=>{const l=cur();if(l){l.touched=true;l.x=+e.target.value;render()}};
 $('#rY').oninput=e=>{const l=cur();if(l){l.touched=true;l.y=+e.target.value;render()}};
+$('#qX').oninput=e=>{const l=cur();if(l){l.touched=true;l.x=+e.target.value;render()}};
+$('#qY').oninput=e=>{const l=cur();if(l){l.touched=true;l.y=+e.target.value;render()}};
 $('#rZoom').oninput=e=>{const l=cur();if(l){l.zoom=+e.target.value;render()}};
 function moveOrder(dir){const l=cur();if(!l)return;l.z=Math.max(1,l.z+dir);render()}
 function deleteSel(){if(!cur())return;layers=layers.filter(l=>l.id!==selId);selId=null;render()}
@@ -1156,7 +1185,7 @@ async function addComment(){
 /* ---- 매뉴얼 팝업 ---- */
 const manualSteps=[
  ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
- ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바와 조정에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 바꿔요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮길 수 있고(끌어 옮기면 슬라이더도 따라와요), 크기·회전·사진 안쪽 확대·앞뒤 순서도 바꿔요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
  ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 1~3위에는 검은콩 왕관이 붙어요.'],
  ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
  ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
