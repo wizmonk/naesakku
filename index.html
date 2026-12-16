@@ -378,7 +378,7 @@ input[type=password]{width:100%;border:2px solid #ffd9c7;border-radius:10px;padd
           <input type="text" id="typoOwner" placeholder="예: 몽크">
           <label class="sl">등록자 인스타 아이디</label>
           <input type="text" id="typoInsta" placeholder="예: monk.photo">
-          <p class="hint">문구를 입력하고 만들기를 누르면 글꼴·색·배치가 랜덤인 타이포 스티커가 생겨요. 마음에 들 때까지 다시 만들 수 있고, 투명 배경 PNG로 저장하거나 스티커로 등록하면 스티커 목록 맨 앞에 바로 나타나요.</p>
+          <p class="hint">문구를 입력하고 만들기를 누르면 글꼴·색·배치가 랜덤인 타이포 스티커가 생겨요. 문구가 길면 스티커 가로가 함께 늘어나 글자가 겹치거나 잘리지 않아요. 마음에 들 때까지 다시 만들 수 있고, 투명 배경 PNG로 저장하거나 스티커로 등록하면 스티커 목록 맨 앞에 바로 나타나요.</p>
         </div>
       </div>
       <div class="quickwrap">
@@ -937,8 +937,16 @@ function addSticker(p){
   pushUndo();
   /* 목록은 썸네일만 받으므로 먼저 썸네일로 붙이고 원본이 오면 교체한다.
      얼굴을 가리지 않게 오른쪽 아래쪽에 붙인다. */
-  const layer={id:++seq,type:'sticker',kind:p.kind,src:p.src||p.thumb,emo:p.emo,stickerId:p.id||null,x:62,y:64,w:24,ratio:1,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner};
+  const typo=isTypoSticker(p);
+  const layer={id:++seq,type:'sticker',kind:p.kind,src:p.src||p.thumb,emo:p.emo,stickerId:p.id||null,x:typo?24:62,y:64,w:typo?52:24,ratio:1,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner};
   layers.push(layer);
+  if(typo&&layer.src){const initW=layer.w;
+    loadImg(layer.src).then(img=>{ /* 실제 가로 비율만큼 넓게: 긴 문구가 작게 뭉개지지 않게 */
+      if(!layers.includes(layer)||layer.w!==initW||!img.naturalHeight)return;
+      const aspect=img.naturalWidth/img.naturalHeight;
+      layer.w=Math.round(Math.min(82,Math.max(38,34*Math.pow(aspect,.55))));
+      layer.x=Math.round((100-layer.w)/2);render();
+    }).catch(()=>{})}
   bumpUse(p.name);render();select(seq);
   if(p.id&&!p.src&&serverOn){
     const headers=p.mine?{'x-owner-key':ownerKeyFor(p.owner)}:{};
@@ -1225,15 +1233,22 @@ const typoFonts=[
  '"Comic Sans MS","Malgun Gothic","Noto Sans KR",cursive',
  'Georgia,"Noto Serif KR",serif'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* 글자 폭 어림값: 한글·전각은 1, 영문·숫자는 좁게, 공백은 더 좁게 */
+function typoTextUnits(s){return [...s].reduce((a,ch)=>a+(ch===' '?.35:/[\x00-\x7F]/.test(ch)?.55:1),0)}
 function typoLines(text){
   const words=text.split(/\s+/).filter(Boolean);
-  if(text.length<=7||words.length===1&&text.length<=9)return[text];
+  /* 짧으면 한 줄로 두고 캔버스 가로를 늘린다. 아주 길 때만 두 줄로 나눈다. */
+  if(typoTextUnits(text)<=11)return[text];
   if(words.length>1){let best=null;
     for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
-      const d=Math.abs(a.length-b.length);if(!best||d<best.d)best={d,lines:[a,b]}}
+      const d=Math.abs(typoTextUnits(a)-typoTextUnits(b));if(!best||d<best.d)best={d,lines:[a,b]}}
     return best.lines}
-  const m=Math.ceil(text.length/2);return[text.slice(0,m),text.slice(m)];
+  const chars=[...text];let m=1,best=1e9;
+  for(let i=1;i<chars.length;i++){const d=Math.abs(typoTextUnits(chars.slice(0,i).join(''))-typoTextUnits(chars.slice(i).join('')));
+    if(d<best){best=d;m=i}}
+  return[chars.slice(0,m).join(''),chars.slice(m).join('')];
 }
+function typoMeasure(x,text,size,font){x.font=`900 ${size}px ${font}`;return x.measureText(text).width}
 function drawTypoText(x,text,cx,cy,size,pal,font,opts={}){
   x.font=`900 ${size}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
   if(opts.gradient){const g=x.createLinearGradient(cx-size*2,cy-size,cx+size*2,cy+size);
@@ -1246,10 +1261,10 @@ function typoDeco(x,W,H,pal){
   const glyphs=['✦','♥','★','✿','●','✧'];
   for(let i=0;i<14;i++){
     const edge=Math.random()<.5;
-    const px=edge?40+Math.random()*(W-80):(Math.random()<.5?30+Math.random()*70:W-100+Math.random()*70);
-    const py=edge?(Math.random()<.5?26+Math.random()*54:H-80+Math.random()*54):40+Math.random()*(H-80);
+    const px=edge?52+Math.random()*Math.max(1,W-104):(Math.random()<.5?44+Math.random()*56:W-100+Math.random()*56);
+    const py=edge?(Math.random()<.5?42+Math.random()*42:H-84+Math.random()*42):52+Math.random()*Math.max(1,H-104);
     x.save();x.translate(px,py);x.rotate(Math.random()*.8-.4);
-    x.font=`${26+Math.random()*34}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.font=`${24+Math.random()*28}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
     x.fillStyle=Math.random()<.5?pal.accent:pal.fill;x.globalAlpha=.9;
     x.fillText(pick(glyphs),0,0);x.restore();
   }
@@ -1257,36 +1272,80 @@ function typoDeco(x,W,H,pal){
 function makeTypo(silent){
   const text=$('#typoText').value.trim().replace(/\s+/g,' ');
   if(!text){toast('스티커 문구를 입력하세요');$('#typoText').focus();return null}
-  const W=900,H=620,c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d'),pal=pick(typoPalettes),font=pick(typoFonts);
-  const layout=pick(['wave','arc','stack','tilt','badge']);
-  const lines=typoLines(text),longest=Math.max(...lines.map(l=>l.length));
-  let size=Math.min(lines.length>1?190:230,Math.floor(760/Math.max(3,longest)*1.55));
-  size=Math.max(74,size);
+  const pal=pick(typoPalettes),font=pick(typoFonts);
+  const lines=typoLines(text);
+  const layout=pick(lines.length>1?['wave','stack','tilt','badge']:['wave','arc','stack','tilt','badge']);
+  /* 글자 크기는 줄이고 고정 캔버스에 욱여넣지 않는다.
+     실제 글자 너비를 재서 문구가 길수록 캔버스 가로를 늘린다. */
+  const size=lines.length>1?176:208;
+  const probe=document.createElement('canvas').getContext('2d');
+  const gap=Math.round(size*.10); /* 흰 테두리까지 감안한 글자 간격: 겹침 방지 */
+  const charSize=i=>size*(0.92+((i*37)%10)/55);
+  let contentW,contentH,arc=null,waveWidths=null;
+  if(layout==='wave'){
+    waveWidths=lines.map(line=>[...line].map((ch,i)=>typoMeasure(probe,ch,charSize(i),font)));
+    contentW=Math.max(...waveWidths.map(ws=>ws.reduce((a,b)=>a+b,0)+gap*Math.max(0,ws.length-1)));
+    contentH=size*1.18+76+(lines.length-1)*size*1.18; /* 물결 진폭 포함 */
+  }else if(layout==='arc'&&lines.length===1){
+    const chars=[...text];
+    const widths=chars.map(ch=>typoMeasure(probe,ch,size,font));
+    const arcLen=widths.reduce((a,b)=>a+b,0)+gap*Math.max(0,chars.length-1);
+    const span=Math.min(2.0,Math.max(.55,arcLen/620));
+    const R=Math.max(340,arcLen/span);
+    arc={chars,widths,R,span};
+    contentW=2*R*Math.sin(span/2)+size*1.05;
+    contentH=R*(1-Math.cos(span/2))+size*1.22;
+  }else{
+    contentW=Math.max(...lines.map((line,i)=>
+      typoMeasure(probe,line,layout==='stack'&&i?size*.82:size,font)+(layout==='stack'&&lines.length>1?52:0)));
+    contentH=size*1.14+(lines.length-1)*size*1.18;
+  }
+  const tiltAngle=layout==='tilt'?(Math.random()*10-5)*Math.PI/180:0;
+  if(tiltAngle){ /* 기울여도 모서리가 잘리지 않게 회전한 상자 크기로 캔버스를 잡는다 */
+    const cos=Math.abs(Math.cos(tiltAngle)),sin=Math.abs(Math.sin(tiltAngle));
+    const rw=contentW*cos+contentH*sin,rh=contentW*sin+contentH*cos;
+    contentW=rw;contentH=rh;
+  }
+  const padX=72,padY=64; /* 흰 테두리·장식·회전 여유 */
+  let W=Math.ceil(Math.max(660,contentW+padX*2));
+  let H=Math.ceil(Math.max(430,contentH+padY*2));
+  if(layout==='badge'){ /* 타원 안에 글자 모서리까지 들어가게, 가로만 폭발하지 않게 세로도 함께 키운다 */
+    const rx=Math.max(W/2-34,contentW/2+130),dy=contentH/2+18;
+    const ry=Math.max(H/2-34,dy/Math.sqrt(Math.max(.08,1-Math.pow((contentW/2)/rx,2))));
+    W=Math.ceil((rx+34)*2);H=Math.ceil((ry+34)*2);
+  }
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
   x.save();
   if(layout==='badge'){
     x.beginPath();
-    const rx=400,ry=238;
-    for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=1+Math.sin(a*7)*.035;
+    const rx=W/2-34,ry=H/2-34;
+    for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,r=.985+Math.sin(a*7)*.015;
       const px=W/2+Math.cos(a)*rx*r,py=H/2+Math.sin(a)*ry*r;i?x.lineTo(px,py):x.moveTo(px,py)}
     x.closePath();x.fillStyle=pal.bg;x.fill();x.lineWidth=18;x.strokeStyle='#ffffff';x.stroke();
     x.lineWidth=6;x.strokeStyle=pal.accent;x.stroke();
   }
-  if(layout==='tilt') {x.translate(W/2,H/2);x.rotate((Math.random()*10-5)*Math.PI/180);x.translate(-W/2,-H/2)}
-  if(layout==='wave'&&lines.length===1){
-    const chars=[...text];x.font=`900 ${size}px ${font}`;
-    const widths=chars.map(ch=>x.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+ (chars.length-1)*6;
+  if(tiltAngle){x.translate(W/2,H/2);x.rotate(tiltAngle);x.translate(-W/2,-H/2)}
+  if(layout==='wave'){
+    lines.forEach((line,li)=>{
+    const chars=[...line],widths=waveWidths[li];
+    const total=widths.reduce((a,b)=>a+b,0)+gap*Math.max(0,chars.length-1);
+    const baseCy=H/2+(li-(lines.length-1)/2)*(size*1.18);
     let cx=W/2-total/2;
-    chars.forEach((ch,i)=>{const w=widths[i];x.save();x.translate(cx+w/2,H/2+Math.sin(i*1.15)*34);
-      x.rotate(Math.sin(i*1.3)*.14);
-      x.font=`900 ${size*(0.92+((i*37)%10)/55)}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
-      x.strokeStyle='#fff';x.lineWidth=size*.30;x.strokeText(ch,0,0);
-      x.strokeStyle=pal.stroke;x.lineWidth=size*.10;x.strokeText(ch,0,0);
-      x.fillStyle=i%3===2?pal.accent:pal.fill;x.fillText(ch,0,0);x.restore();cx+=w+6});
+    chars.forEach((ch,i)=>{const w=widths[i],cs=charSize(i);
+      x.save();x.translate(cx+w/2,baseCy+Math.sin(i*1.15)*34);
+      x.rotate(Math.sin(i*1.3)*.12);
+      x.font=`900 ${cs}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+      x.strokeStyle='#fff';x.lineWidth=cs*.30;x.strokeText(ch,0,0);
+      x.strokeStyle=pal.stroke;x.lineWidth=cs*.10;x.strokeText(ch,0,0);
+      x.fillStyle=i%3===2?pal.accent:pal.fill;x.fillText(ch,0,0);x.restore();cx+=w+gap});
+    });
   }else if(layout==='arc'&&lines.length===1){
-    const chars=[...text],R=330,span=Math.min(1.9,chars.length*.24);
+    const {chars,R,span}=arc;
+    const topCenterY=(H-contentH)/2+size*.58; /* 가장 높은 글자 중심 */
+    const centerY=topCenterY+R;
     chars.forEach((ch,i)=>{const a=-Math.PI/2-span/2+(chars.length===1?span/2:span*i/(chars.length-1));
-      x.save();x.translate(W/2+Math.cos(a)*R,H/2+90+Math.sin(a)*R);x.rotate(a+Math.PI/2);
+      x.save();x.translate(W/2+Math.cos(a)*R,centerY+Math.sin(a)*R);x.rotate(a+Math.PI/2);
       x.font=`900 ${size}px ${font}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
       x.strokeStyle='#fff';x.lineWidth=size*.30;x.strokeText(ch,0,0);
       x.strokeStyle=pal.stroke;x.lineWidth=size*.10;x.strokeText(ch,0,0);
@@ -1295,13 +1354,13 @@ function makeTypo(silent){
     lines.forEach((line,i)=>{
       const cy=H/2+(i-(lines.length-1)/2)*(size*1.18);
       const ls=layout==='stack'?size*(i===0?1:.82):size;
-      drawTypoText(x,line,W/2+(layout==='stack'?(i%2?26:-26):0),cy,ls,
+      drawTypoText(x,line,W/2+(layout==='stack'&&lines.length>1?(i%2?26:-26):0),cy,ls,
         i%2?{...pal,fill:pal.accent}:pal,font,{gradient:layout==='tilt'});
     });
   }
   x.restore();typoDeco(x,W,H,pal);
   const layoutName={wave:'물결 글자',arc:'무지개 아치',stack:'쌓은 글자',tilt:'기울인 그라데이션',badge:'뱃지 배경'}[layout];
-  currentTypo={src:c.toDataURL('image/png'),text,style:pal.name+' · '+layoutName};
+  currentTypo={src:c.toDataURL('image/png'),text,style:pal.name+' · '+layoutName,w:W,h:H};
   typoHistory.unshift(currentTypo);if(typoHistory.length>5)typoHistory.pop();
   $('#typoHistory').innerHTML=typoHistory.map((t,i)=>
     `<button type="button" title="이 후보로 되돌리기 · ${esc(t.style)}" onclick="restoreTypo(${i})"><img src="${t.src}" alt=""></button>`).join('');
@@ -1318,7 +1377,11 @@ function attachTypo(){
   const t=ensureTypo();if(!t)return;
   const owner=$('#typoOwner').value.trim()||'내사꾸';
   addSticker({kind:'img',src:t.src,name:t.text+' 타이포',owner,source:'typo',insta:cleanInsta($('#typoInsta').value)||myInstaId()});
-  const l=cur();l.w=44;l.x=28;l.y=66;l.rot=Math.round(Math.random()*8-4);render();
+  const l=cur();
+  /* 가로로 긴 타이포일수록 캔버스에서도 넓게 붙여 글자가 작아지지 않게 한다 */
+  const aspect=t.w&&t.h?t.w/t.h:1.5;
+  l.w=Math.round(Math.min(82,Math.max(38,34*Math.pow(aspect,.55))));
+  l.x=Math.round((100-l.w)/2);l.y=66;l.rot=Math.round(Math.random()*8-4);render();
   toggleTypoDrawer(false);
   toast('타이포 스티커를 캔버스 아래쪽에 붙였어요');
 }
@@ -1334,7 +1397,7 @@ async function registerTypo(){
   if(!owner){toast('등록자 이름을 입력하세요');$('#typoOwner').focus();return}
   let name=(t.text.replace(/[<>&"']/g,'')+' 타이포').trim(),base=name,n=2;
   while(stickerRank.some(s=>s.name===name))name=base+' '+(n++);
-  const src=await shrinkDataUrl(t.src,512); /* 목록 응답 용량 절감 */
+  const src=await shrinkDataUrl(t.src,1024); /* 가로로 긴 문구도 글자가 뭉개지지 않게 원본은 넉넉히, 목록은 썸네일 사용 */
   const thumb=await shrinkDataUrl(t.src,192);
   const insta=cleanInsta($('#typoInsta').value)||myInstaId();
   const s={name,owner,insta,intro:'타이포 스티커 생성기',src,thumb,public:$('#typoPublic').checked,source:'typo'};
