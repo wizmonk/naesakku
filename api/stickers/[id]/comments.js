@@ -13,8 +13,8 @@ module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       let { response, data } = await supabaseRequest(db,
-        'sticker_comments?sticker_id=eq.' + id + '&is_hidden=eq.false' +
-        '&select=id,author_name,author_instagram_id,body,created_at' +
+        'sticker_comments?sticker_id=eq.' + id +
+        '&select=id,author_name,author_instagram_id,body,created_at,is_hidden,hidden_by_admin' +
         '&order=created_at.asc&limit=200', { method: 'GET' });
       if (!response.ok) { // 마이그레이션 전 DB 폴백
         ({ response, data } = await supabaseRequest(db,
@@ -25,6 +25,13 @@ module.exports = async function handler(req, res) {
       if (!response.ok || !Array.isArray(data)) {
         return upstreamError(res, 'GET comments', response.status);
       }
+      // 관리자 가림 댓글은 안내 문구로 남기고, 신고 자동 숨김은 목록에서 뺀다.
+      data = data.filter((c) => !c.is_hidden || c.hidden_by_admin)
+        .map((c) => c.hidden_by_admin
+          ? { id: c.id, author_name: c.author_name, author_instagram_id: null,
+              body: '관리자에 의해 가려진 글입니다', created_at: c.created_at,
+              is_hidden: true, hidden_by_admin: true }
+          : c);
       return sendJson(res, 200, { ok: true, configured: true, comments: data },
         'public, s-maxage=10, stale-while-revalidate=60');
     }
