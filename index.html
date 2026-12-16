@@ -78,6 +78,18 @@ body.quick-collapsed .quickbar{display:none}
 .layer.dragging{cursor:grabbing;outline:3px dashed #e75480;outline-offset:3px}
 .layer.photo{border:6px solid #fff;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.22);overflow:hidden;background:#ddd}
 .layer.photo img{width:100%;height:100%;object-fit:contain;background:#fff;display:block;pointer-events:none}
+.layer.photo.full{border:0;border-radius:0;box-shadow:none}
+.layer.photo.full img{object-fit:cover}
+/* 빈 캔버스 안내: 샘플 없이 시작, 사진 올리기가 첫 행동 */
+.emptystate{position:absolute;inset:14px;z-index:5;border:3px dashed #f0a8bc;border-radius:14px;background:rgba(255,255,255,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:22px 18px;pointer-events:none}
+.emptystate[hidden]{display:none}
+.emptystate .emptyico{font-size:46px;line-height:1}
+.emptystate strong{font-size:clamp(22px,6vw,28px);letter-spacing:-1px;color:#4a2432}
+.emptystate span{font-size:14px;font-weight:700;line-height:1.55;color:#7a5a4d}
+.emptystate .btn{pointer-events:auto;font-size:17px;padding:15px 26px}
+.emptystate .small{pointer-events:auto;background:rgba(255,255,255,.9)}
+.quickbar button.primary{background:#e75480;border-color:#e75480;color:#fff}
+.upload-primary{width:100%;font-size:16px;padding:15px 18px}
 .layer.sticker img{width:100%;display:block;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
 .layer.emoji{line-height:1;text-shadow:0 3px 0 rgba(255,255,255,.9)}
 .palette{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding-right:4px}
@@ -230,11 +242,11 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <div class="panel">
       <h3>사진</h3>
       <div class="row">
-        <button class="small" onclick="document.getElementById('photoFile').click()">내 사진 올리기</button>
+        <button class="btn upload-primary" onclick="document.getElementById('photoFile').click()">＋ 내 사진 올리기</button>
         <button class="small" onclick="addSample()">샘플 사진 추가</button>
       </div>
       <input type="file" id="photoFile" accept="image/*" multiple hidden>
-      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 원본 비율 그대로 캔버스 안에 들어가게 배치돼요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바나 조정에서 크기·회전·순서를 바꿔요.</p>
+      <p class="hint">사진은 최대 4장까지 올릴 수 있어요. 처음 올린 사진은 캔버스에 꽉 차게 들어가고, 다음 사진부터는 원본 비율 그대로 캔버스 안에 배치돼요. 올리면 바로 캔버스로 이동해요. 캔버스에서 프레임을 끌어 옮기고, 아래 빠른 도구 바나 조정에서 크기·회전·순서를 바꿔요.</p>
       <h3 style="margin-top:16px">배경</h3>
       <div class="row" id="bgRow"></div>
       <h3 style="margin-top:16px">스티커 붙이기</h3>
@@ -245,6 +257,13 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
     <div class="stagewrap">
       <div class="stagebox" id="stageBox">
         <div id="stage"></div>
+        <div class="emptystate" id="emptyState">
+          <div class="emptyico">🖼️</div>
+          <strong>사진을 올려주세요</strong>
+          <span>사진 1~4장을 올리면<br>여기서 바로 꾸밀 수 있어요.<br>첫 사진은 캔버스에 꽉 차게 들어가요.</span>
+          <button type="button" class="btn" onclick="document.getElementById('photoFile').click()">＋ 내 사진 올리기</button>
+          <button type="button" class="small" onclick="addSample()">샘플 사진으로 시작하기</button>
+        </div>
         <button type="button" class="bookmark" id="stickerBookmark" onclick="toggleStickerDrawer()" aria-expanded="false" aria-controls="stickerDrawer">스티커<span class="cnt" id="stickerCnt">70</span></button>
         <div class="stickerdrawer" id="stickerDrawer" aria-hidden="true">
           <div class="grip"></div>
@@ -260,7 +279,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
       <div class="quickwrap">
       <button type="button" class="quicktoggle" id="quickToggle" onclick="toggleQuickbar()" aria-expanded="true" aria-controls="quickbar">도구 접기 ▾</button>
       <div class="quickbar" id="quickbar" aria-label="선택한 요소 빠른 조정">
-        <button type="button" onclick="document.getElementById('photoFile').click()">＋ 사진</button>
+        <button type="button" id="quickUpload" onclick="document.getElementById('photoFile').click()">＋ 사진</button>
         <button type="button" onclick="toggleStickerDrawer(true)">✨ 스티커</button>
         <span class="sep"></span>
         <button type="button" data-sel onclick="quickSize(-4)" title="작게">− 크기</button>
@@ -568,6 +587,13 @@ const bgs=[['핑크','linear-gradient(160deg,#ffe9f2,#fff6e8 55%,#e3f2ff)'],['�
 bgs.forEach(([n,v])=>{const b=document.createElement('button');b.className='small';b.textContent=n;b.onclick=()=>stage.style.background=v;$('#bgRow').appendChild(b)});
 
 function photoCount(){return layers.filter(l=>l.type==='photo').length}
+/* 사진이 없으면 빈 화면 안내와 올리기 버튼 강조를 다시 보여준다 */
+function updateEmptyState(){
+  const empty=photoCount()===0;
+  $('#emptyState').hidden=!empty;
+  $('#quickUpload').classList.toggle('primary',empty);
+  if(empty){$('#step1').classList.add('on');$('#step2').classList.remove('on')}
+}
 /* 사진 올린 뒤에는 캔버스가 화면 중심이 되게 이동 + 단계 표시 갱신 */
 function focusCanvas(){
   $('#step1').classList.remove('on');$('#step2').classList.add('on');
@@ -577,7 +603,7 @@ function focusCanvas(){
 /* 사진 개수별 기본 배치: 원본 비율 프레임을 캔버스(4:5) 안에 온전히 넣는다.
    w는 캔버스 너비 %, 사진 높이 % = w*0.8/ratio (캔버스 높이 기준) */
 function layoutPhotos(){
-  const ps=layers.filter(l=>l.type==='photo'&&!l.touched);
+  const ps=layers.filter(l=>l.type==='photo'&&!l.touched&&!l.full);
   const all=layers.filter(l=>l.type==='photo').length;
   const presets={
     1:{maxW:88,maxH:88,centers:[[50,50]]},
@@ -597,23 +623,25 @@ function layoutPhotos(){
 }
 function addPhoto(src,focus){
   if(photoCount()>=4){toast('사진은 최대 4장까지 올릴 수 있어요');return}
-  const n=photoCount();
-  const layer={id:++seq,type:'photo',src,x:6,y:6,w:88,ratio:0.8,rot:0,zoom:100,z:layers.length+1,name:'사진 '+(n+1)};
+  const n=photoCount(),isFirst=n===0;
+  /* 처음 올린 사진은 캔버스(4:5)에 꽉 차게: x·y 0, 너비 100%, cover로 채움 */
+  const layer={id:++seq,type:'photo',src,x:isFirst?0:6,y:isFirst?0:6,w:isFirst?100:88,ratio:0.8,rot:0,zoom:100,z:layers.length+1,full:isFirst,touched:isFirst,name:'사진 '+(n+1)};
   layers.push(layer);layoutPhotos();render();select(layer.id);
   const im=new Image();
   im.onload=()=>{ /* 원본 비율로 프레임 교체: 잘림 없이 전체가 보임 */
     layer.ratio=Math.min(1.9,Math.max(0.45,im.naturalWidth/im.naturalHeight));
-    if(!layer.touched)layoutPhotos();
+    if(!layer.touched&&!layer.full)layoutPhotos();
     render();
   };
   im.src=src;
   if(focus)focusCanvas();
 }
 function addSample(){addPhoto(samples[sampleIdx++%samples.length],true)}
-$('#photoFile').onchange=e=>{const files=[...e.target.files].slice(0,4);
-  files.forEach((f,i)=>{const r=new FileReader();
-    r.onload=()=>addPhoto(r.result,i===files.length-1);r.readAsDataURL(f)});
-  e.target.value=''};
+$('#photoFile').onchange=async e=>{const files=[...e.target.files].slice(0,4);e.target.value='';
+  /* 고른 순서대로 읽어 첫 번째 사진이 캔버스에 꽉 차게 들어가게 한다 */
+  const urls=await Promise.all(files.map(f=>new Promise(res=>{const r=new FileReader();
+    r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)})));
+  urls.filter(Boolean).forEach((u,i,arr)=>addPhoto(u,i===arr.length-1))};
 /* 스티커 서랍: 우측 책갈피로 열고 닫기 */
 function toggleStickerDrawer(force){
   const d=$('#stickerDrawer'),open=force!==undefined?force:!d.classList.contains('open');
@@ -656,14 +684,15 @@ function render(){
   stage.innerHTML='';
   [...layers].sort((a,b)=>a.z-b.z).forEach(l=>{
     const d=document.createElement('div');
-    d.className='layer '+l.type+(l.id===selId?' sel':'');
+    d.className='layer '+l.type+(l.full?' full':'')+(l.id===selId?' sel':'');
     d.style.cssText=`left:${l.x}%;top:${l.y}%;width:${l.w}%;z-index:${l.z};transform:rotate(${l.rot}deg)`;
-    if(l.type==='photo'){d.style.aspectRatio=String(l.ratio||0.8);d.innerHTML=`<img src="${l.src}" style="transform:scale(${l.zoom/100})" alt="">`}
+    if(l.type==='photo'){d.style.aspectRatio=String(l.full?0.8:(l.ratio||0.8));d.innerHTML=`<img src="${l.src}" style="transform:scale(${l.zoom/100});object-fit:${l.full?'cover':'contain'}" alt="">`}
     else if(l.kind==='img'){d.innerHTML=`<img src="${l.src}" alt="">`}
     else{d.classList.add('emoji');d.style.fontSize=(l.w*5.2)+'px';d.textContent=l.emo}
     d.addEventListener('pointerdown',e=>startDrag(e,l,d));
     stage.appendChild(d);
   });
+  updateEmptyState();
   syncPanel();
 }
 function startDrag(e,l,d){
@@ -697,7 +726,7 @@ $('#rZoom').oninput=e=>{const l=cur();if(l){l.zoom=+e.target.value;render()}};
 function moveOrder(dir){const l=cur();if(!l)return;l.z=Math.max(1,l.z+dir);render()}
 function deleteSel(){if(!cur())return;layers=layers.filter(l=>l.id!==selId);selId=null;render()}
 function duplicateSel(){const l=cur();if(!l)return;if(l.type==='photo'&&photoCount()>=4){toast('사진은 최대 4장까지예요');return}
-  const c={...l,id:++seq,x:Math.min(70,l.x+6),y:Math.min(70,l.y+6),z:layers.length+1};layers.push(c);select(c.id)}
+  const c={...l,id:++seq,full:false,touched:true,x:Math.min(70,l.x+6),y:Math.min(70,l.y+6),w:l.full?72:l.w,z:layers.length+1};layers.push(c);select(c.id)}
 
 /* JPG 다운로드: 캔버스에 직접 그리기 */
 async function renderCanvas(W=1080){
@@ -707,14 +736,14 @@ async function renderCanvas(W=1080){
   x.fillStyle=g;x.fillRect(0,0,W,H);
   for(const l of [...layers].sort((a,b)=>a.z-b.z)){
     const w=l.w/100*W,px=l.x/100*W,py=l.y/100*H;
-    let lh=l.type==='photo'?w/(l.ratio||0.8):w;
+    let lh=l.type==='photo'?w/(l.full?0.8:(l.ratio||0.8)):w;
     if(l.type==='sticker'&&l.kind==='img'){const im=await loadImg(l.src);lh=w*im.height/im.width}
     x.save();x.translate(px+w/2,py+lh/2);x.rotate(l.rot*Math.PI/180);x.translate(-w/2,-lh/2);
     if(l.type==='photo'){
-      const img=await loadImg(l.src),h=w/(l.ratio||0.8);
-      x.fillStyle='#fff';x.fillRect(-14,-14,w+28,h+28);
+      const img=await loadImg(l.src),h=w/(l.full?0.8:(l.ratio||0.8));
+      if(!l.full){x.fillStyle='#fff';x.fillRect(-14,-14,w+28,h+28)}
       x.save();x.beginPath();x.rect(0,0,w,h);x.clip();
-      const s=Math.min(w/img.width,h/img.height)*(l.zoom/100);
+      const s=(l.full?Math.max(w/img.width,h/img.height):Math.min(w/img.width,h/img.height))*(l.zoom/100);
       x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.restore();
     }else if(l.kind==='img'){
       const img=await loadImg(l.src);x.drawImage(img,0,0,w,w*img.height/img.width);
@@ -724,6 +753,7 @@ async function renderCanvas(W=1080){
   return c;
 }
 async function downloadJpg(){
+  if(!photoCount()){toast('먼저 사진을 올려주세요');return}
   const c=await renderCanvas(1080);
   const a=document.createElement('a');a.download='naesakku.jpg';a.href=c.toDataURL('image/jpeg',.92);a.click();
   toast('JPG로 내려받았어요');recordStickerUses();
@@ -965,6 +995,7 @@ function openPhoto(i){photoIdx=i;const g=gallery[i];
   b.onclick=()=>{toggleLike(i);openPhoto(i)};
   $('#photoModal').classList.add('on')}
 async function registerGallery(){
+  if(!photoCount()){toast('먼저 사진을 올려주세요');return}
   const owner=$('#stOwner').value.trim()||$('#typoOwner').value.trim()||'몽크';
   const title='내가 꾸민 사진';
   const canvas=await renderCanvas(720);
@@ -1041,7 +1072,7 @@ async function addComment(){
 /* ---- 매뉴얼 팝업 ---- */
 const manualSteps=[
  ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
- ['assets/manual/screen-02-editor.png','꾸미기 화면','사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바와 조정에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 바꿔요. 간단 스티커 생성기에 문구를 입력하면 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바와 조정에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 바꿔요. 간단 스티커 생성기에 문구를 입력하면 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
  ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 1~3위에는 검은콩 왕관이 붙어요.'],
  ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
  ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
@@ -1086,11 +1117,9 @@ async function loadServerData(keepGallery){
   }
 }
 
-/* 초기화: 샘플 사진 2장 + 스티커 2개 미리 배치 */
+/* 초기화: 샘플 없이 빈 캔버스로 시작 */
 renderPalette();renderMyStickers();renderGallery();renderStickerRank();openComments('미니미 레드 1');makeTypo(true);
-addPhoto('assets/sample1.jpg');addPhoto('assets/sample4.jpg');
-addSticker(paletteItems[20]);addSticker(paletteItems[0]);
-layers[2].x=70;layers[2].y=8;layers[3].x=4;layers[3].y=66;render();
+render();
 syncMyInsta();
 if(!myInstaId()&&!store.get('naesakku_insta_asked'))
   $('#firstInstaModal').classList.add('on');
