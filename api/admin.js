@@ -7,7 +7,8 @@
 // 키가 아직 없으면 setup으로 최초 등록한다(배포 직후 바로 등록할 것).
 //
 // action: status, setup, login, stats, list, hide, update, delete,
-//         clear-reports, bulk-stickers, health, error-logs, client-error
+//         clear-reports, bulk-stickers, health, error-logs, client-error,
+//         thumbnail-backfill(옛 데이터 썸네일 소급 목록), set-thumbnail
 'use strict';
 const crypto = require('crypto');
 const { env, supabaseConfig, supabaseRequest, sendJson, notConfigured,
@@ -95,7 +96,8 @@ async function handleStats(res, db) {
     await Promise.all([
       fetchRows(db, 'gallery_posts?select=like_count&limit=1000'),
       fetchRows(db, 'stickers?select=use_count,registrant_id,is_public,registrants(name)&limit=1000'),
-      fetchRows(db, 'stickers?select=id,name,image_url,use_count,report_count,is_hidden,registrants(name)&order=use_count.desc&limit=10'),
+      fetchRows(db, 'stickers?select=id,name,image_url,thumbnail_url,use_count,report_count,is_hidden,registrants(name)&order=use_count.desc&limit=10')
+        .then((r) => r || fetchRows(db, 'stickers?select=id,name,image_url,use_count,report_count,is_hidden,registrants(name)&order=use_count.desc&limit=10')),
       fetchRows(db, 'gallery_posts?select=id,title,author_name,thumbnail_url,like_count,report_count,is_hidden&order=like_count.desc,created_at.desc&limit=10'),
       fetchRows(db, 'stickers?select=created_at&created_at=gte.' + since(14) + '&limit=1000'),
       fetchRows(db, 'gallery_posts?select=created_at&created_at=gte.' + since(14) + '&limit=1000'),
@@ -133,7 +135,7 @@ function listQuery(type, query) {
   const like = q ? '*' + q.replace(/[*(),]/g, '') + '*' : null;
   let path;
   if (type === 'stickers') {
-    path = 'stickers?select=id,name,image_url,is_public,is_initial,source,use_count,' +
+    path = 'stickers?select=id,name,image_url,thumbnail_url,is_public,is_initial,source,use_count,' +
       'report_count,is_hidden,hidden_by_admin,hidden_reason,created_at,registrants(name,instagram_id)';
     if (filter === 'public') path += '&is_public=eq.true';
     if (filter === 'private') path += '&is_public=eq.false';
@@ -174,7 +176,11 @@ async function handleList(req, res, db) {
   if (!['stickers', 'gallery', 'comments', 'registrants', 'reports'].includes(type)) {
     return sendJson(res, 400, { ok: false, error: 'invalid_type' });
   }
-  const rows = await fetchRows(db, listQuery(type, req.query || {}));
+  let rows = await fetchRows(db, listQuery(type, req.query || {}));
+  if (!rows && type === 'stickers') { // 썸네일 컬럼 마이그레이션 전 폴백
+    rows = await fetchRows(db,
+      listQuery(type, req.query || {}).replace('image_url,thumbnail_url,', 'image_url,'));
+  }
   if (!rows) return upstreamError(res, 'admin list ' + type, 0);
   if (type === 'registrants') {
     const stickers = await fetchRows(db,
@@ -249,15 +255,27 @@ async function handleBulk(req, res, db) {
       failed.push({ index: i, name: name || '', error: 'invalid_image_or_name' });
       return;
     }
-    rows.push({ name, image_url: it.image_url, registrant_id: reg[0].id,
-      is_public: body.is_public !== false, source: 'upload' });
+    const row = { name, image_url: it.image_url, registrant_id: reg[0].id,
+      is_public: body.is_public !== false, source: 'upload' };
+    if (validImage(it.thumbnail_url, 400000) &&
+        String(it.thumbnail_url).startsWith('data:image/')) {
+      row.thumbnail_url = it.thumbnail_url;
+    }
+    rows.push(row);
   });
   let inserted = [];
   if (rows.length) {
-    const { response, data } = await supabaseRequest(db, 'stickers', {
+    let { response, data } = await supabaseRequest(db, 'stickers', {
       method: 'POST', headers: { Prefer: 'return=representation' },
       body: JSON.stringify(rows),
     });
+    if (!response.ok && rows.some((r) => r.thumbnail_url)) { // 마이그레이션 전 폴백
+      rows.forEach((r) => delete r.thumbnail_url);
+      ({ response, data } = await supabaseRequest(db, 'stickers', {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(rows),
+      }));
+    }
     if (!response.ok) return upstreamError(res, 'admin bulk insert', response.status);
     inserted = Array.isArray(data) ? data.map((r) => ({ id: r.id, name: r.name })) : [];
   }
@@ -358,6 +376,32 @@ module.exports = async function handler(req, res) {
     if (action === 'list' && req.method === 'GET') return await handleList(req, res, db);
     if (action === 'health' && req.method === 'GET') return await handleHealth(res, db);
     if (action === 'bulk-stickers' && req.method === 'POST') return await handleBulk(req, res, db);
+    if (action === 'thumbnail-backfill' && req.method === 'GET') {
+      // 썸네일이 없는 옛 스티커·갤러리 글의 원본을 조금씩 준다.
+      // 관리자 화면이 브라우저에서 썸네일을 만들어 set-thumbnail로 돌려준다.
+      const type = (req.query && req.query.type) || '';
+      const table = { stickers: 'stickers', gallery: 'gallery_posts' }[type];
+      if (!table) return sendJson(res, 400, { ok: false, error: 'invalid_type' });
+      const rows = await fetchRows(db, table +
+        '?select=id,image_url&thumbnail_url=is.null&image_url=like.data%3Aimage%25' +
+        '&order=created_at.asc&limit=10');
+      if (!rows) return sendJson(res, 502, { ok: false, error: 'sql_needed',
+        message: 'supabase/thumbnails.sql을 먼저 실행해 주세요.' });
+      const remaining = await countRows(db, table +
+        '?select=id&thumbnail_url=is.null&image_url=like.data%3Aimage%25');
+      return sendJson(res, 200, { ok: true, configured: true, items: rows, remaining });
+    }
+    if (action === 'set-thumbnail' && req.method === 'POST') {
+      const body = parseBody(req) || {};
+      const table = { stickers: 'stickers', gallery: 'gallery_posts' }[body.type];
+      if (!table || !isUuid(body.id) ||
+          !validImage(body.thumbnail_url, 400000) ||
+          !String(body.thumbnail_url).startsWith('data:image/')) {
+        return sendJson(res, 400, { ok: false, error: 'invalid_thumbnail' });
+      }
+      return await patchRow(res, db, table, body.id,
+        { thumbnail_url: body.thumbnail_url });
+    }
     if (action === 'error-logs' && req.method === 'GET') {
       const rows = await fetchRows(db,
         'naesakku_error_logs?select=id,source,path,message,status,detail,is_resolved,created_at' +

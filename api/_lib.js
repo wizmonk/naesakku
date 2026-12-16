@@ -188,6 +188,7 @@ function publicSticker(row) {
   const reg = row.registrants || {};
   return {
     id: row.id, name: row.name, image_url: row.image_url,
+    thumbnail_url: row.thumbnail_url || null,
     owner: reg.name || '', owner_instagram_id: reg.instagram_id || null, intro: reg.intro || '',
     is_public: !!row.is_public, use_count: row.use_count || 0,
     is_initial: !!row.is_initial, source: row.source || 'upload',
@@ -196,6 +197,10 @@ function publicSticker(row) {
 }
 const STICKER_SELECT =
   'id,name,image_url,is_public,use_count,is_initial,source,typo_text,created_at,' +
+  'registrant_id,registrants(name,intro,instagram_id)';
+// 썸네일 컬럼이 있는 DB용. 목록에서는 썸네일이 있으면 원본을 빼고 보낸다.
+const STICKER_SELECT_THUMB =
+  'id,name,image_url,thumbnail_url,is_public,use_count,is_initial,source,typo_text,created_at,' +
   'registrant_id,registrants(name,intro,instagram_id)';
 
 // 신고 접수: content_reports에 방문자당 1회 기록하고, 신고가 3건 모이면
@@ -248,5 +253,6 @@ module.exports = {
   env, supabaseConfig, sendJson, supabaseRequest, supabaseErrorInfo,
   upstreamError, notConfigured, rateLimited, parseBody,
   hashOwnerKey, ownerKeyFrom, keyMatches, hashPassword, verifyPassword, cleanText, cleanInstaId, isUuid, validImage,
-  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT, handleReport, logError,
+  getRegistrantByName, ensureRegistrant, publicSticker, STICKER_SELECT,
+  STICKER_SELECT_THUMB, handleReport, logError,
 };

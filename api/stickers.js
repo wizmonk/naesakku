@@ -9,7 +9,7 @@
 const { supabaseConfig, supabaseRequest, sendJson, notConfigured, upstreamError,
   rateLimited, parseBody, ownerKeyFrom, cleanText, cleanInstaId, validImage,
   getRegistrantByName, keyMatches, ensureRegistrant, publicSticker,
-  STICKER_SELECT } = require('./_lib');
+  STICKER_SELECT, STICKER_SELECT_THUMB } = require('./_lib');
 
 const MAX_IMAGE_LENGTH = 900000;
 
@@ -26,25 +26,35 @@ async function handleGet(req, res, db) {
     if (!found.registrant || !keyMatches(ownerKey, found.registrant.owner_key_hash)) {
       return sendJson(res, 403, { ok: false, error: 'owner_key_mismatch' });
     }
-    const { response, data } = await supabaseRequest(db,
+    let { response, data } = await supabaseRequest(db,
       'stickers?registrant_id=eq.' + found.registrant.id +
-      '&select=' + encodeURIComponent(STICKER_SELECT) +
+      '&select=' + encodeURIComponent(STICKER_SELECT_THUMB) +
       '&order=created_at.desc&limit=200', { method: 'GET' });
+    if (!response.ok) { // 썸네일 컬럼 마이그레이션 전 폴백
+      ({ response, data } = await supabaseRequest(db,
+        'stickers?registrant_id=eq.' + found.registrant.id +
+        '&select=' + encodeURIComponent(STICKER_SELECT) +
+        '&order=created_at.desc&limit=200', { method: 'GET' }));
+    }
     if (!response.ok || !Array.isArray(data)) return upstreamError(res, 'GET my stickers', response.status);
+    data.forEach((s) => { if (s.thumbnail_url) s.image_url = null; });
     return sendJson(res, 200, { ok: true, configured: true, stickers: data.map(publicSticker) });
   }
   const limitRaw = Number.parseInt(query.limit, 10);
   const limit = Number.isFinite(limitRaw) && limitRaw >= 1 ? Math.min(limitRaw, 300) : 200;
   let { response, data } = await supabaseRequest(db,
     'stickers?is_public=eq.true&is_hidden=eq.false&select=' +
-    encodeURIComponent(STICKER_SELECT) +
+    encodeURIComponent(STICKER_SELECT_THUMB) +
     '&order=is_initial.desc,created_at.asc&limit=' + limit, { method: 'GET' });
-  if (!response.ok) { // 마이그레이션 전 DB 폴백
+  if (!response.ok) { // 마이그레이션 전 DB 폴백 (썸네일·숨김 컬럼 없음)
     ({ response, data } = await supabaseRequest(db,
       'stickers?is_public=eq.true&select=' + encodeURIComponent(STICKER_SELECT) +
       '&order=is_initial.desc,created_at.asc&limit=' + limit, { method: 'GET' }));
   }
   if (!response.ok || !Array.isArray(data)) return upstreamError(res, 'GET stickers', response.status);
+  // 썸네일이 있으면 목록에서 원본(data URL)을 빼 응답을 가볍게 한다.
+  // 원본은 붙일 때 GET /api/stickers/:id 로 가져온다.
+  data.forEach((s) => { if (s.thumbnail_url) s.image_url = null; });
   return sendJson(res, 200, { ok: true, configured: true, stickers: data.map(publicSticker) },
     'public, s-maxage=15, stale-while-revalidate=120');
 }
@@ -83,13 +93,23 @@ async function handlePost(req, res, db) {
     message: '이미 쓰이는 등록자 이름이에요. 등록했던 브라우저에서 하거나 다른 이름을 써 주세요.' });
   if (ensured.needKey) return sendJson(res, 400, { ok: false, error: 'owner_key_required' });
 
-  const { response, data } = await supabaseRequest(db, 'stickers', {
+  const rowIn = { name, image_url: body.image_url, registrant_id: ensured.registrant.id,
+    is_public: body.is_public !== false, source, typo_text: typoText };
+  if (validImage(body.thumbnail_url, 400000) &&
+      String(body.thumbnail_url).startsWith('data:image/')) {
+    rowIn.thumbnail_url = body.thumbnail_url;
+  }
+  let { response, data } = await supabaseRequest(db, 'stickers', {
     method: 'POST', headers: { Prefer: 'return=representation' },
-    body: JSON.stringify({
-      name, image_url: body.image_url, registrant_id: ensured.registrant.id,
-      is_public: body.is_public !== false, source, typo_text: typoText,
-    }),
+    body: JSON.stringify(rowIn),
   });
+  if (!response.ok && rowIn.thumbnail_url) { // 썸네일 컬럼 마이그레이션 전 폴백
+    delete rowIn.thumbnail_url;
+    ({ response, data } = await supabaseRequest(db, 'stickers', {
+      method: 'POST', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(rowIn),
+    }));
+  }
   if (!response.ok || !Array.isArray(data) || !data[0]) {
     return upstreamError(res, 'POST stickers', response.status);
   }
