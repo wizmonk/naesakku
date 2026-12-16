@@ -292,6 +292,7 @@ grant all on public.content_reports to service_role;
 alter table public.gallery_posts add column if not exists delete_password_hash text;
 
 alter table public.gallery_posts add column if not exists thumbnail_url text;
+alter table public.stickers add column if not exists thumbnail_url text;
 -- 내사꾸 관리자 페이지 마이그레이션 (2026-12-16)
 -- 관리자 키, 오류 로그, 관리자 가림 표시 컬럼.
 -- Supabase 대시보드 > SQL Editor에서 실행한다. 여러 번 실행해도 안전하다.
