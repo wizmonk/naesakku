@@ -79,20 +79,21 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .palette button.new{outline:3px solid #7b4bc4;outline-offset:1px;animation:newpop .6s ease}
 @keyframes newpop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 /* 선택한 요소 빠른 도구 바: 캔버스 바로 아래, 엄지 닿는 곳 */
-.quickwrap{position:sticky;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%}
+.quickwrap{position:sticky;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:5px;width:min(520px,100%);max-width:100%;box-sizing:border-box}
 .quicktoggle{border:2px solid #ffc9d6;background:rgba(255,251,247,.97);color:#7a3b4d;border-radius:999px;padding:5px 14px;font-weight:900;font-size:12px;box-shadow:0 4px 12px rgba(90,40,55,.14)}
 body.quick-collapsed .quickbar{display:none}
-.quickbar{position:static;bottom:10px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(255,251,247,.97);border:2px solid #ffc9d6;border-radius:999px;padding:7px 9px;box-shadow:0 8px 20px rgba(90,40,55,.16);max-width:100%}
-.quickbar button{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:7px 11px;font-weight:900;font-size:13px;white-space:nowrap}
+.quickbar{position:static;z-index:40;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;background:rgba(255,251,247,.97);border:2px solid #ffc9d6;border-radius:20px;padding:8px;box-shadow:0 8px 20px rgba(90,40,55,.16);width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
+.quickbar button{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:6px 9px;font-weight:900;font-size:12.5px;white-space:nowrap;max-width:100%}
 .quickbar button:active{background:#ffeef3}
 .quickbar button:disabled{opacity:.38;cursor:default}
 .quickbar button.on{background:#e75480;border-color:#e75480;color:#fff}
+.quickmove[hidden]{display:none}
 .quickmove.inner{border-top:1px dashed #ffd9c7;padding-top:5px}
 .quickmove.inner label.rot{grid-column:1/-1}
 .quickbar .sep{width:2px;background:#ffe0d1;border-radius:2px;margin:3px 1px}
 /* 빠른 도구 바 안 가로·세로 이동 슬라이더: 캔버스 바로 아래에서 사진 옮기기 */
-.quickmove{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:2px 6px 0}
-.quickmove label{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:900;color:#7a3b4d;white-space:nowrap}
+.quickmove{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:2px 2px 0;min-width:0;box-sizing:border-box}
+.quickmove label{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;color:#7a3b4d;white-space:nowrap;min-width:0}
 .quickmove input[type=range]{flex:1;min-width:0;height:28px;margin:0;touch-action:pan-x}
 .quickmove output{min-width:32px;text-align:right;color:#e75480;font-variant-numeric:tabular-nums}
 .quickmove input[type=range]:disabled{opacity:.35}
