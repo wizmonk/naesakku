@@ -1105,7 +1105,7 @@ function openPhoto(i){photoIdx=i;const g=gallery[i];
   $('#photoTitle').textContent=g.title;$('#photoBig').src=g.img;
   $('#photoMeta').innerHTML='등록자 '+authorBtn(g.owner,g.insta);
   const b=$('#photoLike');b.textContent='♥ 좋아요 '+g.likes;b.className='like'+(g.liked?' liked':'');
-  b.onclick=()=>{toggleLike(i);openPhoto(i)};
+  b.onclick=async()=>{await toggleLike(i);openPhoto(i)};
   $('#photoModal').classList.add('on')}
 async function registerGallery(){
   if(!photoCount()){toast('먼저 사진을 올려주세요');return}
