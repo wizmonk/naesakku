@@ -175,6 +175,11 @@ input[type=text],textarea,select{width:100%;border:2px solid #ffd9c7;border-radi
 .srow .cnt{font-weight:900;color:#d94f70;white-space:nowrap}
 .avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(140deg,#ffd9c7,#ffb3c8);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .comment{border-top:1px dashed #ffd9c7;padding:8px 0;font-size:14px;line-height:1.5}
+.commentbtn{border:2px solid #ffd9c7;background:#fff7f2;color:#c2185b;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;cursor:pointer;white-space:nowrap}
+.commenthead{display:flex;gap:12px;align-items:center;background:#fff7f2;border:2px solid #ffe0d1;border-radius:16px;padding:10px 12px;margin:0 0 12px}
+.commenthead img{width:64px;height:64px;object-fit:contain;flex:none}
+.commenthead .nm{font-weight:900;font-size:17px}
+.commenthead .who{font-size:13px;color:#8a6d5f}
 .comment b{color:#b93a5e}
 .comment.hiddenbyadmin{color:#9a8a90;font-style:italic;background:#faf3f0;border-radius:10px;padding:8px 10px}
 footer{border-top:2px solid #ffd9c7;margin-top:28px;padding:18px;text-align:center;color:#8a6d5f;font-size:14px}
@@ -495,22 +500,13 @@ input[type=password]{width:100%;border:2px solid #ffd9c7;border-radius:10px;padd
     <div class="two">
       <div>
         <h3 style="margin:0 0 4px">스티커 인기순위</h3>
-        <p class="hint" style="color:#8a6d5f;font-size:13px;margin:0">사용횟수 순이에요. 스티커를 누르면 댓글을 볼 수 있어요.</p>
+        <p class="hint" style="color:#8a6d5f;font-size:13px;margin:0">사용횟수 순이에요. 각 스티커의 댓글 버튼을 누르면 그 스티커 댓글만 열려요.</p>
         <div id="stickerRank"></div>
       </div>
       <div>
         <h3 style="margin:0 0 4px">등록자 인기순위</h3>
         <p class="hint" style="color:#8a6d5f;font-size:13px;margin:0">등록한 공개 스티커의 총 사용횟수 순이에요. 초기 스티커 70종 등록자는 gyeji예요.</p>
         <div id="ownerRank"></div>
-        <div class="panel" id="commentPanel" style="margin-top:14px">
-          <h3 id="commentTitle">스티커 댓글</h3>
-          <div id="commentList"><p class="hint">순위에서 스티커를 눌러 댓글을 확인하세요.</p></div>
-          <label class="sl">댓글 쓰기</label>
-          <input type="text" id="commentName" placeholder="이름">
-          <div style="height:8px"></div>
-          <textarea id="commentText" rows="2" placeholder="이 스티커 어때요?"></textarea>
-          <div class="row"><button class="small" id="commentBtn" onclick="addComment()">댓글 등록</button><button class="reportbtn" onclick="reportSticker()">이 스티커 신고</button></div>
-        </div>
       </div>
     </div>
   </div>
@@ -562,6 +558,20 @@ input[type=password]{width:100%;border:2px solid #ffd9c7;border-radius:10px;padd
       <span id="photoMeta" style="flex:1"></span>
       <button class="like" id="photoLike"></button><button class="reportbtn" id="photoReport" onclick="reportGallery(photoIdx)">신고·숨기기</button><button class="reportbtn" id="photoDelete" onclick="deleteGallery(photoIdx)" hidden>삭제</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="commentModal">
+  <div class="sheet" style="max-width:520px">
+    <button class="x" onclick="closeModal('commentModal')">✕</button>
+    <h2 id="commentTitle">스티커 댓글</h2>
+    <div class="commenthead" id="commentHead"></div>
+    <div id="commentList"></div>
+    <label class="sl">댓글 쓰기</label>
+    <input type="text" id="commentName" placeholder="이름">
+    <div style="height:8px"></div>
+    <textarea id="commentText" rows="2" placeholder="이 스티커 어때요?"></textarea>
+    <div class="row"><button class="small" id="commentBtn" onclick="addComment()">댓글 등록</button><button class="reportbtn" onclick="reportSticker()">이 스티커 신고</button></div>
   </div>
 </div>
 
@@ -1308,7 +1318,7 @@ async function registerTypo(){
   if(!owner){toast('등록자 이름을 입력하세요');$('#typoOwner').focus();return}
   let name=(t.text.replace(/[<>&"']/g,'')+' 타이포').trim(),base=name,n=2;
   while(stickerRank.some(s=>s.name===name))name=base+' '+(n++);
-  const src=await shrinkDataUrl(t.src,720);
+  const src=await shrinkDataUrl(t.src,512); /* 목록 응답 용량 절감 */
   const insta=cleanInsta($('#typoInsta').value)||myInstaId();
   const s={name,owner,insta,intro:'타이포 스티커 생성기',src,public:$('#typoPublic').checked,source:'typo'};
   if(serverOn){
@@ -1574,18 +1584,19 @@ let stickerRank=paletteItems.map((p,i)=>({name:p.name,owner:'gyeji',insta:'gyeji
 let commentIdx=0;
 let ownerRankData=null; /* API 전체 집계(owner_rank) 우선 사용 */
 async function refreshOwnerRank(){if(!serverOn)return;
-  const r=await api('/api/stickers/rank?_='+Date.now());
+  const r=await api('/api/stickers/rank'); /* CDN 15초 캐시 활용 */
   if(r&&r.data.ok&&Array.isArray(r.data.owner_rank)){ownerRankData=r.data.owner_rank;renderStickerRank()}}
 function bumpUse(name){const s=stickerRank.find(x=>x.name===name);if(s){s.uses++;renderStickerRank()}}
 function renderStickerRank(){
   const sorted=[...stickerRank].sort((a,b)=>b.uses-a.uses),max=sorted[0]?sorted[0].uses:1;
   $('#stickerRank').innerHTML=sorted.slice(0,10).map((s,i)=>`
-   <div class="srow" role="button" tabindex="0" onclick="openComments('${esc(s.name).replace(/'/g,"\\'")}',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
+   <div class="srow" style="cursor:default">
     ${s.src?`<img src="${s.src}" alt="${s.name}" loading="lazy" decoding="async">`:`<span class="emo">${s.emo}</span>`}
     <span class="info"><span class="nm">${i+1}위 · ${esc(s.name)}</span>
-     <div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''} · 댓글 ${(s.commentCount??s.comments.length)}개</div>
+     <div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''}</div>
      <div class="bar"><i style="width:${Math.round(s.uses/max*100)}%"></i></div></span>
-    <span class="cnt">${s.uses}회</span></div>`).join('');
+    <span style="text-align:right"><span class="cnt">${s.uses}회</span><br>
+     <button type="button" class="commentbtn" onclick="openComments('${esc(s.name).replace(/'/g,"\\'")}',true)">💬 댓글 ${(s.commentCount??s.comments.length)}</button></span></div>`).join('');
   /* 등록자 인기순위: 서버 전체 집계(owner_rank)를 그대로 표시.
      서버 데이터가 없을 때만 샘플 스티커로 계산한다. */
   let olist;
@@ -1614,11 +1625,13 @@ async function openComments(name,scroll){
         insta:c.author_instagram_id,text:c.body,hidden:!!c.hidden_by_admin}));
       s.commentCount=s.comments.length}
   }
-  $('#commentTitle').textContent='댓글 · '+s.name+' (등록자 '+s.owner+')';
+  $('#commentTitle').textContent='💬 '+s.name+' 댓글';
+  $('#commentHead').innerHTML=(s.src?`<img src="${s.src}" alt="${esc(s.name)}">`:`<span class="emo" style="font-size:48px">${s.emo||''}</span>`)
+    +`<span><span class="nm">${esc(s.name)}</span><div class="who">등록자 ${authorBtn(s.owner,s.insta)}${s.intro?' · '+esc(s.intro):''} · 사용 ${s.uses}회</div></span>`;
   const mine=myCommentIds();
   $('#commentList').innerHTML=s.comments.length?s.comments.map((c,ci)=>c.hidden?`<div class="comment hiddenbyadmin">관리자에 의해 가려진 글입니다</div>`:`<div class="comment"><span class="cmeta">${c.id&&mine.has(c.id)?`<button class="reportbtn" onclick="deleteComment(${ci})">삭제</button>`:''}</span>${authorBtn(c.by,c.insta)} ${esc(c.text)}</div>`).join('')
     :'<p class="hint">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
-  if(scroll&&innerWidth<=900)$('#commentPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  if(scroll)$('#commentModal').classList.add('on');
 }
 function myCommentIds(){try{return new Set(JSON.parse(store.get('naesakku_my_comments')||'[]'))}catch(_){return new Set()}}
 function saveMyCommentId(id){if(!id)return;const set=myCommentIds();set.add(id);
@@ -1668,11 +1681,11 @@ async function reportSticker(){
 
 /* ---- 매뉴얼 팝업 ---- */
 const manualSteps=[
- ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
- ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮길 수 있고(끌어 옮기면 슬라이더도 따라와요), 사진을 선택하면 안쪽 가로·세로·회전 슬라이더로 프레임 안쪽 사진만 따로 옮기고 돌릴 수 있으며 ‘안쪽 조정’을 켜면 끌기와 두 손가락 조작도 안쪽 사진에 적용돼요, 모바일에서는 두 손가락으로 벌리거나 오므려 크기를 바꾸고 두 손가락을 돌려 회전할 수도 있어요. 스티커 서랍에서는 이름·등록자로 검색하고 인기순·최신순·이름순으로 정렬할 수 있어요. 배경을 고르면 JPG·갤러리 결과에도 그대로 반영되고, 실수하면 빠른 도구 바의 실행취소로 되돌릴 수 있어요. 갤러리 등록 때는 제목과 작성자 이름을 입력해요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
- ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 동점이면 모두 같은 등수이고 1등이 3명 이상이면 2·3등은 표시하지 않아요. 1~3위에는 검은콩 왕관이 붙어요.'],
- ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
- ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
+ ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 꾸미기에 처음 들어가면 내 인스타 아이디를 입력할 수 있고, 입력해 두면 스티커 등록자·갤러리 작성자 정보에 연결돼요. 작성자 이름을 누르면 인스타 링크 QR 팝업이 열리고, URL을 누르면 인스타가 새 창으로 열려요. 위쪽 도움말 버튼이나 맨 아래 “화면 캡처 매뉴얼”로 이 매뉴얼을 언제든 다시 볼 수 있어요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바의 가로·세로 이동 슬라이더로 옮길 수 있고(끌어 옮기면 슬라이더도 따라와요), 사진을 선택하면 안쪽 가로·세로·회전 슬라이더로 프레임 안쪽 사진만 따로 옮기고 돌릴 수 있으며 ‘안쪽 조정’을 켜면 끌기와 두 손가락 조작도 안쪽 사진에 적용돼요. 모바일에서는 두 손가락으로 벌리거나 오므려 크기를 바꾸고 두 손가락을 돌려 회전할 수도 있어요. 스티커 서랍에서는 이름·등록자로 검색하고 인기순·최신순·이름순으로 정렬할 수 있어요. 배경을 고르면 JPG·갤러리 결과에도 그대로 반영되고, 실수하면 빠른 도구 바의 실행취소·다시실행으로 되돌릴 수 있어요. 완성한 사진은 JPG로 저장하거나 공유할 수 있고, 갤러리 등록 때는 제목·작성자 이름과 삭제 비밀번호를 입력해요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 동점이면 모두 같은 등수이고 1등이 3명 이상이면 2·3등은 표시하지 않아요. 1~3위에는 검은콩 왕관이 붙어요. 각 사진에서 바로 좋아요를 누를 수 있고, 좋아요 상태는 새로고침해도 유지돼요. 부적절한 사진은 신고 버튼으로 알릴 수 있어요.'],
+ ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 제목·작성자로 검색하고 좋아요순·최신순·제목순으로 정렬할 수 있어요. “내 사진만 보기”를 켜면 이 브라우저에서 등록한 사진만 모아 봐요. 사진이 많으면 24개씩 더 보기 버튼으로 이어서 봐요. 썸네일을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요. 내가 등록한 사진은 등록 때 정한 삭제 비밀번호를 입력해 지울 수 있어요.'],
+ ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 각 스티커의 “💬 댓글” 버튼을 누르면 그 스티커 사진과 이름이 위에 표시되는 댓글 팝업이 열려요. 내가 쓴 댓글은 지울 수 있어요. 부적절한 댓글·스티커는 신고할 수 있고, 관리자가 가린 댓글은 “관리자에 의해 가려진 글입니다”로 표시돼요.']];
 function openManual(){
   $('#manualBody').innerHTML=manualSteps.map(([img,t,d])=>`
    <div class="manualstep"><img src="${img}" alt="${t} 캡처" loading="lazy" decoding="async" onerror="this.style.display='none'">
@@ -1689,9 +1702,10 @@ function serverBanner(msg,retry){
 }
 async function loadServerData(keepGallery){
   serverBanner('스티커·갤러리를 불러오는 중이에요…');
-  const bust='?_='+Date.now(); /* CDN 캐시 때문에 새 스티커가 안 보이는 것 방지 */
+  /* 캐시 우회를 하지 않아 CDN 15초 캐시(s-maxage)를 활용한다.
+     방금 등록한 내 스티커는 localRegistered 병합으로 바로 보인다. */
   const [st,gal,rank]=await Promise.all([
-    api('/api/stickers'+bust),api('/api/gallery?visitor_key='+encodeURIComponent(visitorKey())),api('/api/stickers/rank'+bust)]);
+    api('/api/stickers'),api('/api/gallery?visitor_key='+encodeURIComponent(visitorKey())),api('/api/stickers/rank')]);
   if(!st||!st.data.ok||!st.data.stickers.length){
     serverBanner('서버 데이터를 불러오지 못해 샘플 화면으로 보여요. 꾸미기와 JPG 저장은 그대로 쓸 수 있어요.',true);
     return}
@@ -1728,7 +1742,7 @@ async function loadServerData(keepGallery){
   // 이 브라우저에서 등록한 내 스티커(비공개 포함) 불러오기
   const mineAll=[];
   for(const name of Object.keys(ownerKeys())){
-    const r=await api('/api/stickers?mine=1&_='+Date.now(),{headers:
+    const r=await api('/api/stickers?mine=1',{headers:
       {'x-owner-name':encodeURIComponent(name),'x-owner-key':ownerKeys()[name]}});
     if(r&&r.data.ok&&r.data.stickers.length){
       mineAll.push(...r.data.stickers.map(s=>({id:s.id,name:s.name,owner:s.owner,
