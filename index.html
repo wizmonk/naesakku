@@ -52,13 +52,32 @@ main{max-width:1180px;margin:0 auto;padding:18px}
 .bookmark:active{background:#b93a5e}
 .bookmark .cnt{display:inline-block;background:#fff;color:#b93a5e;border-radius:999px;padding:1px 7px;font-size:12px;letter-spacing:0;margin-top:8px;writing-mode:horizontal-tb}
 /* 스티커 서랍: 캔버스 아래쪽을 덮는 바텀시트라 사진이 계속 보임 */
-.stickerdrawer{position:absolute;left:0;right:0;bottom:0;z-index:29;background:rgba(255,251,247,.98);border-top:3px solid #ffc9d6;border-radius:20px 20px 16px 16px;padding:10px 12px 12px;max-height:62%;display:flex;flex-direction:column;transform:translateY(108%);transition:transform .28s ease;visibility:hidden}
+.stickerdrawer{position:absolute;left:0;right:0;bottom:0;z-index:29;background:rgba(255,251,247,.98);border-top:3px solid #ffc9d6;border-radius:20px 20px 16px 16px;padding:10px 54px 12px 12px;max-height:62%;display:flex;flex-direction:column;transform:translateY(108%);transition:transform .28s ease;visibility:hidden}
 .stickerdrawer.open{transform:none;visibility:visible;box-shadow:0 -10px 28px rgba(90,40,55,.22)}
 .stickerdrawer .grip{width:52px;height:5px;border-radius:999px;background:#ffc9d6;margin:0 auto 8px;flex:none}
 .stickerdrawer .dhead{display:flex;align-items:center;gap:8px;flex:none}
 .stickerdrawer .dhead h3{margin:0;font-size:16px;flex:1}
 .stickerdrawer .palette{overflow:auto;min-height:0;margin-top:8px}
 .stickerdrawer .hint{font-size:12px;color:#8a6d5f;line-height:1.5;margin:8px 0 0;flex:none}
+/* 타이포 책갈피 + 서랍: 스티커 책갈피 아래, 오른쪽 가장자리에 붙어 있음 */
+.bookmark.typo{top:228px;background:#7b4bc4;box-shadow:-4px 4px 12px rgba(90,50,160,.35);min-height:112px}
+.bookmark.typo:active{background:#5b3496}
+.typodrawer{position:absolute;left:0;right:0;bottom:0;z-index:31;background:rgba(255,251,247,.98);border-top:3px solid #cdb2f2;border-radius:20px 20px 16px 16px;padding:10px 54px 14px 14px;max-height:94%;overflow:auto;transform:translateY(108%);transition:transform .28s ease;visibility:hidden}
+.typodrawer.open{transform:none;visibility:visible;box-shadow:0 -10px 28px rgba(70,40,110,.25)}
+.typodrawer .grip{width:52px;height:5px;border-radius:999px;background:#cdb2f2;margin:0 auto 8px}
+.typodrawer .dhead{display:flex;align-items:center;gap:8px}
+.typodrawer .dhead h3{margin:0;font-size:16px;flex:1}
+.typodrawer .typo-preview img{max-height:96px}
+.typodrawer .hint{font-size:12px;color:#8a6d5f;line-height:1.5}
+/* 스티커 목록 필터: 전체 / 타이포만 */
+.palettefilter{display:flex;gap:6px;margin-top:8px;flex:none}
+.palettefilter button{border:2px solid #ffc9d6;background:#fff;color:#7a3b4d;border-radius:999px;padding:5px 12px;font-weight:900;font-size:12px}
+.palettefilter button.on{background:#e75480;border-color:#e75480;color:#fff}
+.palettefilter button.typo.on{background:#7b4bc4;border-color:#7b4bc4}
+.palette .empty{grid-column:1/-1;text-align:center;color:#8a6d5f;font-size:13px;font-weight:700;line-height:1.6;padding:14px 6px}
+.palette button.typo-item{grid-column:span 2}
+.palette button.new{outline:3px solid #7b4bc4;outline-offset:1px;animation:newpop .6s ease}
+@keyframes newpop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 /* 선택한 요소 빠른 도구 바: 캔버스 바로 아래, 엄지 닿는 곳 */
 .quickwrap{position:sticky;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%}
 .quicktoggle{border:2px solid #ffc9d6;background:rgba(255,251,247,.97);color:#7a3b4d;border-radius:999px;padding:5px 14px;font-weight:900;font-size:12px;box-shadow:0 4px 12px rgba(90,40,55,.14)}
@@ -173,6 +192,8 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
   .editor{grid-template-columns:1fr;grid-template-areas:"stage" "tools" "adjust"}
   .two{grid-template-columns:1fr}.manualstep{grid-template-columns:1fr}.hero .copy{top:2%}
   .bookmark{top:64px;font-size:14px;padding:14px 8px 24px;min-height:116px}
+  .bookmark.typo{top:194px;min-height:104px}
+  .typodrawer{position:fixed;left:8px;right:8px;bottom:8px;max-height:88dvh;z-index:90;border:3px solid #cdb2f2;border-radius:20px;padding:10px 14px 14px}
   .palette{grid-template-columns:repeat(5,1fr)}
   .quickbar{border-radius:22px}
 }
@@ -250,8 +271,11 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
       <h3 style="margin-top:16px">배경</h3>
       <div class="row" id="bgRow"></div>
       <h3 style="margin-top:16px">스티커 붙이기</h3>
-      <p class="hint">캔버스 오른쪽 <b>스티커 책갈피</b>를 누르면 캔버스 위에 스티커 서랍이 열려요. 사진이 보이는 채로 골라 바로 붙일 수 있어요.</p>
-      <div class="row"><button class="small" onclick="toggleStickerDrawer(true)">스티커 서랍 열기</button></div>
+      <p class="hint">캔버스 오른쪽 <b>스티커 책갈피</b>를 누르면 캔버스 위에 스티커 서랍이 열려요. 사진이 보이는 채로 골라 바로 붙일 수 있어요. 그 아래 <b>타이포 책갈피</b>에서는 문구로 타이포 스티커를 만들어요.</p>
+      <div class="row">
+        <button class="small" onclick="toggleStickerDrawer(true)">스티커 서랍 열기</button>
+        <button class="small" onclick="toggleTypoDrawer(true)">✏️ 타이포 만들기</button>
+      </div>
     </div>
 
     <div class="stagewrap">
@@ -265,6 +289,7 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
           <button type="button" class="small" onclick="addSample()">샘플 사진으로 시작하기</button>
         </div>
         <button type="button" class="bookmark" id="stickerBookmark" onclick="toggleStickerDrawer()" aria-expanded="false" aria-controls="stickerDrawer">스티커<span class="cnt" id="stickerCnt">70</span></button>
+        <button type="button" class="bookmark typo" id="typoBookmark" onclick="toggleTypoDrawer()" aria-expanded="false" aria-controls="typoDrawer">타이포</button>
         <div class="stickerdrawer" id="stickerDrawer" aria-hidden="true">
           <div class="grip"></div>
           <div class="dhead">
@@ -272,8 +297,39 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
             <button class="small" onclick="addRandomSticker()">🎲 랜덤</button>
             <button class="small" onclick="toggleStickerDrawer(false)">닫기</button>
           </div>
+          <div class="palettefilter" role="group" aria-label="스티커 목록 필터">
+            <button type="button" id="filterAll" class="on" onclick="setPaletteFilter('all')">전체 <span id="filterAllCnt"></span></button>
+            <button type="button" id="filterTypo" class="typo" onclick="setPaletteFilter('typo')">✏️ 타이포만 <span id="filterTypoCnt"></span></button>
+          </div>
           <div class="palette" id="palette"></div>
           <p class="hint">누르면 바로 캔버스에 붙어요. 여러 개 붙인 뒤 닫기를 누르거나 책갈피를 다시 눌러 접어요. 초기 스티커는 My.M 미니미 70종(등록자 gyeji)이에요.</p>
+        </div>
+        <div class="typodrawer" id="typoDrawer" aria-hidden="true">
+          <div class="grip"></div>
+          <div class="dhead">
+            <h3>✏️ 타이포 스티커 만들기</h3>
+            <button class="small" onclick="toggleTypoDrawer(false)">닫기</button>
+          </div>
+          <label class="sl">스티커 문구</label>
+          <input type="text" id="typoText" value="내사꾸 최고!" maxlength="24" placeholder="예: 오늘도 반짝!">
+          <div class="typo-preview">
+            <img id="typoPreview" alt="랜덤 타이포 스티커 미리보기">
+            <div class="typo-style" id="typoStyle"></div>
+          </div>
+          <div class="row">
+            <button class="small" onclick="makeTypo()">🎲 랜덤 타이포 만들기</button>
+            <button class="small" onclick="attachTypo()">캔버스에 붙이기</button>
+          </div>
+          <div class="row">
+            <button class="small" onclick="saveTypo()">PNG 저장</button>
+            <button class="small" onclick="registerTypo()">스티커로 등록</button>
+            <label style="font-size:13px;font-weight:800"><input type="checkbox" id="typoPublic" checked> 공개</label>
+          </div>
+          <label class="sl">등록자 이름</label>
+          <input type="text" id="typoOwner" placeholder="예: 몽크">
+          <label class="sl">등록자 인스타 아이디</label>
+          <input type="text" id="typoInsta" placeholder="예: monk.photo">
+          <p class="hint">문구를 입력하고 만들기를 누르면 글꼴·색·배치가 랜덤인 타이포 스티커가 생겨요. 마음에 들 때까지 다시 만들 수 있고, 투명 배경 PNG로 저장하거나 스티커로 등록하면 스티커 목록 맨 앞에 바로 나타나요.</p>
         </div>
       </div>
       <div class="quickwrap">
@@ -317,29 +373,6 @@ footer a{font-weight:900;cursor:pointer;text-decoration:underline}
           <button class="small" onclick="duplicateSel()">복제</button>
           <button class="small" onclick="deleteSel()">삭제</button>
         </div>
-      </div>
-      <div class="panel" style="margin-top:14px">
-        <h3>간단 스티커 생성기</h3>
-        <label class="sl">스티커 문구</label>
-        <input type="text" id="typoText" value="내사꾸 최고!" maxlength="24" placeholder="예: 오늘도 반짝!">
-        <div class="typo-preview">
-          <img id="typoPreview" alt="랜덤 타이포 스티커 미리보기">
-          <div class="typo-style" id="typoStyle"></div>
-        </div>
-        <div class="row">
-          <button class="small" onclick="makeTypo()">🎲 랜덤 타이포 만들기</button>
-          <button class="small" onclick="attachTypo()">캔버스에 붙이기</button>
-        </div>
-        <div class="row">
-          <button class="small" onclick="saveTypo()">PNG 저장</button>
-          <button class="small" onclick="registerTypo()">스티커로 등록</button>
-          <label style="font-size:13px;font-weight:800"><input type="checkbox" id="typoPublic" checked> 공개</label>
-        </div>
-        <label class="sl">등록자 이름</label>
-        <input type="text" id="typoOwner" placeholder="예: 몽크">
-        <label class="sl">등록자 인스타 아이디</label>
-        <input type="text" id="typoInsta" placeholder="예: monk.photo">
-        <p class="hint">문구를 입력하고 만들기를 누르면 글꼴·색·배치가 랜덤인 타이포 스티커가 생겨요. 마음에 들 때까지 다시 만들 수 있고, 투명 배경 PNG로 저장하거나 스티커로 등록해 팔레트와 인기순위에 올릴 수 있어요.</p>
       </div>
       <div class="panel" style="margin-top:14px">
         <h3>내 스티커 등록</h3>
@@ -481,8 +514,8 @@ function ownerKeyFor(name){const m=ownerKeys();if(!m[name]){m[name]=randomKey();
   store.set('naesakku_owner_keys',JSON.stringify(m))}return m[name]}
 async function api(path,opts={}){
   try{
-    const r=await fetch(path,{headers:{'Content-Type':'application/json',...(opts.headers||{})},
-      ...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
+    const r=await fetch(path,{cache:'no-store',...opts,
+      headers:{'Content-Type':'application/json',...(opts.headers||{})}});
     const data=await r.json().catch(()=>null);
     if(!data||data.configured===false)return null;
     return {status:r.status,data};
@@ -645,8 +678,19 @@ $('#photoFile').onchange=async e=>{const files=[...e.target.files].slice(0,4);e.
 /* 스티커 서랍: 우측 책갈피로 열고 닫기 */
 function toggleStickerDrawer(force){
   const d=$('#stickerDrawer'),open=force!==undefined?force:!d.classList.contains('open');
+  if(open)toggleTypoDrawer(false);
   d.classList.toggle('open',open);d.setAttribute('aria-hidden',String(!open));
   $('#stickerBookmark').setAttribute('aria-expanded',String(open));
+  if(open)$('#stageBox').scrollIntoView({behavior:'smooth',block:'center'});
+}
+/* 타이포 서랍: 스티커 책갈피 아래 타이포 책갈피로 열고 닫기 */
+function toggleTypoDrawer(force){
+  const d=$('#typoDrawer'),open=force!==undefined?force:!d.classList.contains('open');
+  if(open){const sd=$('#stickerDrawer');sd.classList.remove('open');
+    sd.setAttribute('aria-hidden','true');
+    $('#stickerBookmark').setAttribute('aria-expanded','false')}
+  d.classList.toggle('open',open);d.setAttribute('aria-hidden',String(!open));
+  $('#typoBookmark').setAttribute('aria-expanded',String(open));
   if(open)$('#stageBox').scrollIntoView({behavior:'smooth',block:'center'});
 }
 /* 캔버스 바로 아래 빠른 도구 바 */
@@ -659,22 +703,65 @@ function quickRot(delta){const l=cur();if(!l)return;l.touched=true;
 const miniFiles=[...Array(10)].flatMap((_,i)=>['red-'+(i+1),'gray-'+(i+1)])
   .concat([1,2,3,4,5].flatMap(g=>[...Array(10)].map((_,i)=>'mini'+g+'-'+String(i+1).padStart(2,'0'))));
 function miniName(f){return '미니미 '+f.replace('red-','레드 ').replace('gray-','그레이 ')}
-let paletteItems=miniFiles.map(f=>({kind:'img',src:'assets/mini/'+f+'.png',name:miniName(f),owner:'gyeji',insta:'gyeji06'}));
+let paletteItems=miniFiles.map(f=>({kind:'img',src:'assets/mini/'+f+'.png',name:miniName(f),owner:'gyeji',insta:'gyeji06',source:'initial'}));
+let paletteFilter='all', highlightName=null;
+/* 타이포 스티커 판별: source가 typo이거나 이름이 '… 타이포'로 끝나는 것 */
+function isTypoSticker(p){return p.source==='typo'||/ 타이포( \d+)?$/.test(p.name||'')}
+function setPaletteFilter(f){paletteFilter=f;renderPalette();
+  $('#palette').scrollTop=0}
 function renderPalette(){
   $('#stickerCnt').textContent=paletteItems.length;
+  const typoCnt=paletteItems.filter(isTypoSticker).length;
+  $('#filterAllCnt').textContent=paletteItems.length;
+  $('#filterTypoCnt').textContent=typoCnt;
+  $('#filterAll').classList.toggle('on',paletteFilter==='all');
+  $('#filterTypo').classList.toggle('on',paletteFilter==='typo');
+  const items=paletteFilter==='typo'?paletteItems.filter(isTypoSticker):paletteItems;
   $('#palette').innerHTML='';
-  paletteItems.forEach(p=>{
+  if(!items.length){
+    const d=document.createElement('div');d.className='empty';
+    d.innerHTML='아직 타이포 스티커가 없어요.<br>오른쪽 <b>타이포 책갈피</b>에서 문구로 만들어 등록해 보세요.';
+    $('#palette').appendChild(d);return;
+  }
+  items.forEach(p=>{
     const b=document.createElement('button');b.title=p.name+' · 등록자 '+p.owner;
+    b.className=(isTypoSticker(p)?'typo-item ':'')+(p.name===highlightName?'new':'');
     b.innerHTML=p.kind==='img'?`<img src="${p.src}" alt="${p.name}">`:p.emo;
     b.onclick=()=>addSticker(p);$('#palette').appendChild(b);
   });
+}
+/* 방금 등록한 스티커는 서버 목록을 다시 불러와도 사라지지 않게 따로 보관한다.
+   (목록 불러오기가 등록보다 늦게 끝나면 새 스티커를 덮어쓰던 버그 방지) */
+let localRegistered=[];
+const stickerKey=s=>s.id?'id:'+s.id:'nm:'+s.name+'|'+s.owner;
+function dedupeStickers(list){const seen=new Set(),out=[];
+  list.forEach(s=>{const k=stickerKey(s);if(!seen.has(k)){seen.add(k);out.push(s)}});return out}
+function paletteItemOf(s){return{kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,
+  insta:s.insta,source:s.source||'upload',mine:true}}
+/* 등록·공개전환 직후 팔레트·인기순위·내 목록을 한 번에 즉시 갱신한다.
+   비공개 내 스티커도 팔레트에는 넣어 나만 쓸 수 있게 하고, 순위에는 공개만 올린다. */
+function syncStickerLists(s,showInDrawer){
+  localRegistered=dedupeStickers([s,...localRegistered]);
+  myStickers=dedupeStickers([s,...myStickers]);
+  paletteItems=dedupeStickers([paletteItemOf(s),...paletteItems]);
+  stickerRank=stickerRank.filter(x=>stickerKey(x)!==stickerKey(s));
+  if(s.public)stickerRank.unshift({id:s.id,name:s.name,owner:s.owner,insta:s.insta,
+    intro:s.intro,src:s.src,source:s.source,uses:s.uses||0,comments:s.comments||[]});
+  highlightName=s.name;
+  if(showInDrawer&&s.source==='typo')paletteFilter='typo'; /* 타이포만 보기로 바로 확인 */
+  renderPalette();renderStickerRank();renderMyStickers();
+  if(showInDrawer){toggleTypoDrawer(false);toggleStickerDrawer(true);
+    $('#palette').scrollTop=0}
+  setTimeout(()=>{if(highlightName===s.name){highlightName=null;renderPalette()}},4000);
 }
 function addSticker(p){
   layers.push({id:++seq,type:'sticker',kind:p.kind,src:p.src,emo:p.emo,stickerId:p.id||null,x:62,y:64,w:24,rot:-6,zoom:100,z:layers.length+1,name:p.name,owner:p.owner});
   bumpUse(p.name);render();select(seq);
 }
 function addRandomSticker(){
-  const p=paletteItems[Math.floor(Math.random()*paletteItems.length)];
+  const pool=paletteFilter==='typo'?paletteItems.filter(isTypoSticker):paletteItems;
+  if(!pool.length){toast('타이포 스티커가 아직 없어요. 타이포 책갈피에서 만들어 보세요');return}
+  const p=pool[Math.floor(Math.random()*pool.length)];
   addSticker(p);const l=cur();
   l.x=Math.random()<.5?4+Math.random()*14:64+Math.random()*14; /* 얼굴 피해 좌우·아래쪽 */
   l.y=62+Math.random()*20;l.w=20+Math.random()*8;l.rot=Math.round(Math.random()*16-8);
@@ -862,8 +949,9 @@ function ensureTypo(){return currentTypo&&currentTypo.text===$('#typoText').valu
 function attachTypo(){
   const t=ensureTypo();if(!t)return;
   const owner=$('#typoOwner').value.trim()||'내사꾸';
-  addSticker({kind:'img',src:t.src,name:t.text+' 타이포',owner,insta:cleanInsta($('#typoInsta').value)||myInstaId()});
+  addSticker({kind:'img',src:t.src,name:t.text+' 타이포',owner,source:'typo',insta:cleanInsta($('#typoInsta').value)||myInstaId()});
   const l=cur();l.w=44;l.x=28;l.y=66;l.rot=Math.round(Math.random()*8-4);render();
+  toggleTypoDrawer(false);
   toast('타이포 스티커를 캔버스 아래쪽에 붙였어요');
 }
 function saveTypo(){
@@ -888,11 +976,8 @@ async function registerTypo(){
     if(r&&r.data.ok){s.id=r.data.sticker.id}
     else if(r){toast(r.data.message||'스티커 등록에 실패했어요');return}
   }
-  myStickers.unshift(s);
-  if(s.public){paletteItems.unshift({kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,insta:s.insta});renderPalette();
-    stickerRank.unshift({id:s.id,name:s.name,owner:s.owner,insta:s.insta,intro:s.intro,src:s.src,uses:0,comments:[]});renderStickerRank()}
-  renderMyStickers();
-  toast((s.public?'공개':'비공개')+' 타이포 스티커로 등록했어요 · 등록자 '+owner);
+  syncStickerLists(s,true); /* 목록 맨 앞에 즉시 반영하고 서랍으로 보여준다 */
+  toast((s.public?'공개':'비공개')+' 타이포 스티커로 등록했어요 · 목록 맨 앞에 있어요');
 }
 $('#typoText').addEventListener('keydown',e=>{if(e.key==='Enter')makeTypo()});
 
@@ -916,10 +1001,8 @@ async function registerMySticker(){
     if(r&&r.data.ok){s.id=r.data.sticker.id}
     else if(r){toast(r.data.message||'스티커 등록에 실패했어요');return}
   }
-  myStickers.unshift(s);
-  if(s.public){paletteItems.unshift({kind:'img',id:s.id,src:s.src,name:s.name,owner:s.owner,insta:s.insta});renderPalette();
-    stickerRank.unshift({id:s.id,name:s.name,owner:s.owner,insta:s.insta,intro:s.intro,src:s.src,uses:0,comments:[]});renderStickerRank()}
-  renderMyStickers();toast((s.public?'공개':'비공개')+' 스티커로 등록했어요 · 등록자 '+owner);
+  syncStickerLists(s,true);
+  toast((s.public?'공개':'비공개')+' 스티커로 등록했어요 · 목록 맨 앞에 있어요');
 }
 function renderMyStickers(){
   $('#myStickers').innerHTML=myStickers.map((s,i)=>`
@@ -937,8 +1020,8 @@ async function togglePublic(i){
       headers:{'x-owner-key':ownerKeyFor(s.owner)},body:JSON.stringify({is_public:next})});
     if(r&&!r.data.ok){toast(r.data.message||'공개 전환에 실패했어요');return}
   }
-  s.public=next;renderMyStickers();
-  toast(s.name+' → '+(s.public?'공개':'비공개'));
+  s.public=next;syncStickerLists(s,false);
+  toast(s.name+' → '+(s.public?'공개':'비공개')); 
 }
 async function deleteMySticker(i){
   const s=myStickers[i];
@@ -948,8 +1031,9 @@ async function deleteMySticker(i){
     if(r&&!r.data.ok){toast(r.data.message||'삭제에 실패했어요');return}
   }
   myStickers.splice(i,1);
-  paletteItems=paletteItems.filter(p=>p.id!==s.id);renderPalette();
-  stickerRank=stickerRank.filter(x=>x.id!==s.id);renderStickerRank();
+  localRegistered=localRegistered.filter(x=>stickerKey(x)!==stickerKey(s));
+  paletteItems=paletteItems.filter(p=>stickerKey(p)!==stickerKey(s));renderPalette();
+  stickerRank=stickerRank.filter(x=>stickerKey(x)!==stickerKey(s));renderStickerRank();
   renderMyStickers();toast(s.name+' 스티커를 삭제했어요');
 }
 
@@ -1072,7 +1156,7 @@ async function addComment(){
 /* ---- 매뉴얼 팝업 ---- */
 const manualSteps=[
  ['assets/manual/screen-01-intro.png','소개 화면','첫 화면에서 카툰 소개 이미지를 보고 “지금 꾸미기”로 바로 시작하거나 갤러리를 구경할 수 있어요. 처음에 내 인스타 아이디를 입력해 두면 작성자 정보를 눌렀을 때 인스타 링크 QR 팝업이 열려요.'],
- ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바와 조정에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 바꿔요. 간단 스티커 생성기에 문구를 입력하면 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
+ ['assets/manual/screen-02-editor.png','꾸미기 화면','꾸미기는 샘플 없이 빈 화면에서 시작해요. “사진을 올려주세요” 안내의 버튼으로 첫 사진을 올리면 캔버스에 꽉 차게 들어가고, 사진 1~4장을 올리면 캔버스가 화면 가운데로 와요. 캔버스 오른쪽 스티커 책갈피를 누르면 사진이 보이는 채로 스티커 서랍이 열리고, 눌러서 바로 붙여요. 서랍 위 필터로 타이포 스티커만 모아 볼 수도 있어요. 그 아래 타이포 책갈피를 누르면 문구로 랜덤 타이포 스티커를 만들어 PNG로 저장하거나 등록할 수 있고, 등록하면 스티커 목록 맨 앞에 바로 나타나요. 선택한 사진·스티커는 캔버스 아래 빠른 도구 바와 조정에서 크기·회전·사진 안쪽 확대·앞뒤 순서를 바꿔요. 내 스티커는 등록자 이름과 함께 공개·비공개로 등록해요.'],
  ['assets/manual/screen-03-rank.png','탭1 순위','좋아요 순위 1위는 크게, 2·3위는 절반 크기로 나란히 보여요. 1~3위에는 검은콩 왕관이 붙어요.'],
  ['assets/manual/screen-04-gallery.png','탭2 갤러리','썸네일 갤러리에서 사진을 누르면 크게보기 팝업이 열리고 좋아요를 누를 수 있어요.'],
  ['assets/manual/screen-05-sticker.png','탭3 스티커 순위','스티커 사용횟수 인기순위와 등록자 인기순위를 함께 봐요. 스티커를 누르면 댓글을 보고 남길 수 있어요.']];
@@ -1085,17 +1169,25 @@ function openManual(){
 
 /* ---- 서버 데이터 불러오기 (설정 전에는 샘플 데이터 유지) ---- */
 async function loadServerData(keepGallery){
+  const bust='?_='+Date.now(); /* CDN 캐시 때문에 새 스티커가 안 보이는 것 방지 */
   const [st,gal,rank]=await Promise.all([
-    api('/api/stickers'),api('/api/gallery'),api('/api/stickers/rank')]);
+    api('/api/stickers'+bust),api('/api/gallery'),api('/api/stickers/rank'+bust)]);
   if(!st||!st.data.ok||!st.data.stickers.length)return;
   serverOn=true;
-  paletteItems=st.data.stickers.map(s=>({kind:'img',id:s.id,src:s.image_url,
-    name:s.name,owner:s.owner,insta:s.owner_instagram_id}));
+  const serverPalette=st.data.stickers.map(s=>({kind:'img',id:s.id,src:s.image_url,
+    name:s.name,owner:s.owner,insta:s.owner_instagram_id,source:s.source}));
+  /* 방금 등록한 스티커(localRegistered)는 서버 목록이 늦게 도착해도 맨 앞에 유지 */
+  paletteItems=dedupeStickers(
+    [...localRegistered.map(paletteItemOf),...serverPalette]);
   renderPalette();
   if(rank&&rank.data.ok){
-    stickerRank=rank.data.sticker_rank.map(s=>({id:s.id,name:s.name,owner:s.owner,
-      insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,uses:s.use_count,
-      commentCount:s.comment_count||0,comments:[]}));
+    const serverRank=rank.data.sticker_rank.map(s=>({id:s.id,name:s.name,owner:s.owner,
+      insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,source:s.source,
+      uses:s.use_count,commentCount:s.comment_count||0,comments:[]}));
+    const localPublic=localRegistered.filter(s=>s.public).map(s=>({id:s.id,name:s.name,
+      owner:s.owner,insta:s.insta,intro:s.intro,src:s.src,source:s.source,
+      uses:s.uses||0,comments:s.comments||[]}));
+    stickerRank=dedupeStickers([...localPublic,...serverRank]);
     renderStickerRank();
     if(stickerRank[0])openComments(stickerRank[0].name);
   }
@@ -1105,15 +1197,24 @@ async function loadServerData(keepGallery){
     renderGallery();
   }
   // 이 브라우저에서 등록한 내 스티커(비공개 포함) 불러오기
+  const mineAll=[];
   for(const name of Object.keys(ownerKeys())){
-    const r=await api('/api/stickers?mine=1',{headers:
+    const r=await api('/api/stickers?mine=1&_='+Date.now(),{headers:
       {'x-owner-name':encodeURIComponent(name),'x-owner-key':ownerKeys()[name]}});
     if(r&&r.data.ok&&r.data.stickers.length){
-      const mine=r.data.stickers.map(s=>({id:s.id,name:s.name,owner:s.owner,
-        insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,public:s.is_public,source:s.source}));
-      myStickers=[...mine,...myStickers.filter(s=>!s.id&&s.owner!==name)];
-      renderMyStickers();
+      mineAll.push(...r.data.stickers.map(s=>({id:s.id,name:s.name,owner:s.owner,
+        insta:s.owner_instagram_id,intro:s.intro,src:s.image_url,public:s.is_public,source:s.source})));
     }
+  }
+  if(mineAll.length||localRegistered.length){
+    myStickers=dedupeStickers([...localRegistered,...mineAll,
+      ...myStickers.filter(s=>!s.id)]);
+    renderMyStickers();
+    /* 내 스티커(비공개 포함)는 팔레트 맨 앞에 모아 바로 쓸 수 있게 한다 */
+    paletteItems=dedupeStickers(
+      [...localRegistered.map(paletteItemOf),...mineAll.map(paletteItemOf),
+       ...paletteItems]);
+    renderPalette();
   }
 }
 
